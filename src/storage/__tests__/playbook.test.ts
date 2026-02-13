@@ -1,50 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import Database from 'better-sqlite3';
+import { mkdtempSync, rmSync, existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 import { v7 as uuidv7 } from 'uuid';
-import { createPlaybookStore } from '../playbook.js';
-import type { Pattern, PatternType, ConfidenceLevel } from '../types.js';
-
-/** SQL to initialize schema (mirrors a fully-migrated v2 database). */
-const INIT_SQL = `
-  CREATE TABLE IF NOT EXISTS episodes (
-    id TEXT PRIMARY KEY,
-    session_id TEXT NOT NULL,
-    timestamp INTEGER NOT NULL,
-    event_type TEXT NOT NULL,
-    payload TEXT NOT NULL,
-    created_at INTEGER DEFAULT (unixepoch())
-  );
-  CREATE INDEX IF NOT EXISTS idx_episodes_session_id ON episodes (session_id);
-  CREATE INDEX IF NOT EXISTS idx_episodes_timestamp ON episodes (timestamp);
-  CREATE INDEX IF NOT EXISTS idx_episodes_event_type ON episodes (event_type);
-
-  CREATE TABLE IF NOT EXISTS patterns (
-    id TEXT PRIMARY KEY,
-    pattern_type TEXT NOT NULL CHECK (pattern_type IN ('pattern', 'anti_pattern')),
-    title TEXT NOT NULL,
-    context_type TEXT NOT NULL,
-    confidence TEXT NOT NULL CHECK (confidence IN ('very_high', 'high', 'medium', 'low')),
-    rule TEXT NOT NULL,
-    evidence_summary TEXT NOT NULL,
-    observation_count INTEGER NOT NULL DEFAULT 0,
-    success_count INTEGER NOT NULL DEFAULT 0,
-    failure_count INTEGER NOT NULL DEFAULT 0,
-    metadata TEXT NOT NULL DEFAULT '{}',
-    created_at INTEGER DEFAULT (unixepoch()),
-    updated_at INTEGER DEFAULT (unixepoch())
-  );
-  CREATE INDEX IF NOT EXISTS idx_patterns_type ON patterns (pattern_type);
-  CREATE INDEX IF NOT EXISTS idx_patterns_confidence ON patterns (confidence);
-  CREATE INDEX IF NOT EXISTS idx_patterns_context_type ON patterns (context_type);
-  CREATE INDEX IF NOT EXISTS idx_patterns_type_confidence ON patterns (pattern_type, confidence);
-
-  CREATE TABLE IF NOT EXISTS schema_version (
-    version INTEGER PRIMARY KEY,
-    applied_at INTEGER DEFAULT (unixepoch())
-  );
-  INSERT OR IGNORE INTO schema_version (version) VALUES (1);
-  INSERT OR IGNORE INTO schema_version (version) VALUES (2);
-`;
+import { createMarkdownPlaybookStore } from '../playbook.js';
+import type { Pattern, ConfidenceLevel } from '../types.js';
 
 /** Create a valid Pattern with sensible defaults, overridable per field. */
 function makePattern(overrides: Partial<Pattern> = {}): Pattern {
@@ -64,21 +24,20 @@ function makePattern(overrides: Partial<Pattern> = {}): Pattern {
   };
 }
 
-describe('PlaybookStore', () => {
-  let db: Database.Database;
+describe('MarkdownPlaybookStore', () => {
+  let testDir: string;
 
   beforeEach(() => {
-    db = new Database(':memory:');
-    db.exec(INIT_SQL);
+    testDir = mkdtempSync(join(tmpdir(), 'playbook-test-'));
   });
 
   afterEach(() => {
-    db.close();
+    rmSync(testDir, { recursive: true, force: true });
   });
 
   describe('insert', () => {
     it('inserts a valid pattern and retrieves it by ID', () => {
-      const store = createPlaybookStore(db);
+      const store = createMarkdownPlaybookStore(testDir);
       const pattern = makePattern();
 
       store.insert(pattern);
@@ -93,21 +52,21 @@ describe('PlaybookStore', () => {
     });
 
     it('rejects pattern with invalid confidence level', () => {
-      const store = createPlaybookStore(db);
+      const store = createMarkdownPlaybookStore(testDir);
       const pattern = makePattern({ confidence: 'super_high' as ConfidenceLevel });
 
       expect(() => store.insert(pattern)).toThrow();
     });
 
     it('rejects pattern with empty title', () => {
-      const store = createPlaybookStore(db);
+      const store = createMarkdownPlaybookStore(testDir);
       const pattern = makePattern({ title: '' });
 
       expect(() => store.insert(pattern)).toThrow();
     });
 
     it('serializes metadata as JSON and deserializes on retrieval', () => {
-      const store = createPlaybookStore(db);
+      const store = createMarkdownPlaybookStore(testDir);
       const pattern = makePattern({
         metadata: { tags: ['refactoring', 'cleanup'], priority: 3 },
       });
@@ -121,7 +80,7 @@ describe('PlaybookStore', () => {
 
   describe('update', () => {
     it('updates confidence level and verifies updated_at changes', () => {
-      const store = createPlaybookStore(db);
+      const store = createMarkdownPlaybookStore(testDir);
       const pattern = makePattern();
       store.insert(pattern);
 
@@ -134,8 +93,8 @@ describe('PlaybookStore', () => {
       expect(after.updated_at).toBeGreaterThanOrEqual(before.updated_at!);
     });
 
-    it('updates only specified fields (partial update via COALESCE)', () => {
-      const store = createPlaybookStore(db);
+    it('updates only specified fields (partial update)', () => {
+      const store = createMarkdownPlaybookStore(testDir);
       const pattern = makePattern({ title: 'Original', rule: 'Original rule' });
       store.insert(pattern);
 
@@ -146,8 +105,8 @@ describe('PlaybookStore', () => {
       expect(found.rule).toBe('Original rule');
     });
 
-    it('updates metadata field correctly (JSON serialization)', () => {
-      const store = createPlaybookStore(db);
+    it('updates metadata field correctly', () => {
+      const store = createMarkdownPlaybookStore(testDir);
       const pattern = makePattern({ metadata: { version: 1 } });
       store.insert(pattern);
 
@@ -160,7 +119,7 @@ describe('PlaybookStore', () => {
 
   describe('findByType', () => {
     it('returns only patterns matching the given type, ordered by confidence DESC then observation_count DESC', () => {
-      const store = createPlaybookStore(db);
+      const store = createMarkdownPlaybookStore(testDir);
 
       store.insert(makePattern({ pattern_type: 'pattern', confidence: 'low', observation_count: 10, title: 'P1' }));
       store.insert(makePattern({ pattern_type: 'anti_pattern', confidence: 'high', title: 'AP1' }));
@@ -169,16 +128,14 @@ describe('PlaybookStore', () => {
 
       const results = store.findByType('pattern');
       expect(results).toHaveLength(3);
-      // All should be 'pattern' type
       expect(results.every((r) => r.pattern_type === 'pattern')).toBe(true);
-      // Ordered by confidence DESC, then observation_count DESC
       expect(results[0].title).toBe('P3'); // high, 15
       expect(results[1].title).toBe('P2'); // high, 5
       expect(results[2].title).toBe('P1'); // low, 10
     });
 
     it('returns empty array when no patterns match', () => {
-      const store = createPlaybookStore(db);
+      const store = createMarkdownPlaybookStore(testDir);
 
       store.insert(makePattern({ pattern_type: 'pattern' }));
 
@@ -189,7 +146,7 @@ describe('PlaybookStore', () => {
 
   describe('findByContext', () => {
     it('returns patterns matching context_type, ordered by confidence DESC', () => {
-      const store = createPlaybookStore(db);
+      const store = createMarkdownPlaybookStore(testDir);
 
       store.insert(makePattern({ context_type: 'testing', confidence: 'low', title: 'T1' }));
       store.insert(makePattern({ context_type: 'refactoring', confidence: 'high', title: 'R1' }));
@@ -203,8 +160,8 @@ describe('PlaybookStore', () => {
   });
 
   describe('findByConfidence', () => {
-    it('returns patterns matching confidence level', () => {
-      const store = createPlaybookStore(db);
+    it('returns patterns matching confidence level, ordered by observation_count DESC', () => {
+      const store = createMarkdownPlaybookStore(testDir);
 
       store.insert(makePattern({ confidence: 'high', title: 'H1' }));
       store.insert(makePattern({ confidence: 'low', title: 'L1' }));
@@ -218,7 +175,7 @@ describe('PlaybookStore', () => {
 
   describe('findRelevant', () => {
     it('filters by patternType + contextType + minConfidence combined', () => {
-      const store = createPlaybookStore(db);
+      const store = createMarkdownPlaybookStore(testDir);
 
       store.insert(makePattern({ pattern_type: 'pattern', context_type: 'testing', confidence: 'high', title: 'Match' }));
       store.insert(makePattern({ pattern_type: 'anti_pattern', context_type: 'testing', confidence: 'high', title: 'WrongType' }));
@@ -236,7 +193,7 @@ describe('PlaybookStore', () => {
     });
 
     it('respects limit parameter', () => {
-      const store = createPlaybookStore(db);
+      const store = createMarkdownPlaybookStore(testDir);
 
       store.insert(makePattern({ title: 'A' }));
       store.insert(makePattern({ title: 'B' }));
@@ -247,7 +204,7 @@ describe('PlaybookStore', () => {
     });
 
     it('returns all patterns when query is empty (no filters)', () => {
-      const store = createPlaybookStore(db);
+      const store = createMarkdownPlaybookStore(testDir);
 
       store.insert(makePattern({ title: 'A' }));
       store.insert(makePattern({ title: 'B' }));
@@ -258,7 +215,7 @@ describe('PlaybookStore', () => {
     });
 
     it('minConfidence medium returns medium, high, and very_high (not low)', () => {
-      const store = createPlaybookStore(db);
+      const store = createMarkdownPlaybookStore(testDir);
 
       store.insert(makePattern({ confidence: 'very_high', title: 'VH' }));
       store.insert(makePattern({ confidence: 'high', title: 'H' }));
@@ -268,7 +225,6 @@ describe('PlaybookStore', () => {
       const results = store.findRelevant({ minConfidence: 'medium' });
       expect(results).toHaveLength(3);
       expect(results.map((r) => r.title)).not.toContain('L');
-      // Ordered by confidence DESC
       expect(results[0].title).toBe('VH');
       expect(results[1].title).toBe('H');
       expect(results[2].title).toBe('M');
@@ -277,7 +233,7 @@ describe('PlaybookStore', () => {
 
   describe('findById', () => {
     it('returns undefined for non-existent ID', () => {
-      const store = createPlaybookStore(db);
+      const store = createMarkdownPlaybookStore(testDir);
 
       const result = store.findById('non-existent-id');
       expect(result).toBeUndefined();
@@ -286,7 +242,7 @@ describe('PlaybookStore', () => {
 
   describe('count', () => {
     it('returns 0 for empty store, correct count after inserts', () => {
-      const store = createPlaybookStore(db);
+      const store = createMarkdownPlaybookStore(testDir);
 
       expect(store.count()).toBe(0);
 
@@ -295,6 +251,41 @@ describe('PlaybookStore', () => {
       store.insert(makePattern());
 
       expect(store.count()).toBe(3);
+    });
+  });
+
+  // Markdown-specific tests
+  describe('markdown persistence', () => {
+    it('pattern file exists on disk after insert', () => {
+      const store = createMarkdownPlaybookStore(testDir);
+      const pattern = makePattern();
+
+      store.insert(pattern);
+
+      expect(existsSync(join(testDir, pattern.id + '.md'))).toBe(true);
+    });
+
+    it('pattern file content is valid Markdown with YAML frontmatter', () => {
+      const store = createMarkdownPlaybookStore(testDir);
+      const pattern = makePattern();
+
+      store.insert(pattern);
+
+      const content = readFileSync(join(testDir, pattern.id + '.md'), 'utf-8');
+      expect(content.startsWith('---\n')).toBe(true);
+      // Has closing frontmatter delimiter
+      const secondDelimiter = content.indexOf('---', 4);
+      expect(secondDelimiter).toBeGreaterThan(0);
+    });
+
+    it('creates playbook directory if it does not exist', () => {
+      const nonExistentDir = join(testDir, 'nested', 'playbook');
+
+      const store = createMarkdownPlaybookStore(nonExistentDir);
+      const pattern = makePattern();
+      store.insert(pattern);
+
+      expect(existsSync(join(nonExistentDir, pattern.id + '.md'))).toBe(true);
     });
   });
 });
