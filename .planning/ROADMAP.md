@@ -109,10 +109,11 @@ Plans:
   3. Confidence level is calculated from observation data (not LLM-guessed)
   4. Confidence updates when new evidence arrives (Bayesian update)
   5. Query results are sorted/filtered by confidence
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] 06-01: TBD
+- [ ] 06-01-PLAN.md — Confidence module TDD (Wilson score, thresholds, computeConfidence, types)
+- [ ] 06-02-PLAN.md — Integration into pattern-writer pipeline and recalculateAll utility
 
 ### Phase 7: Counterfactual Reasoning
 **Goal**: Scribe distinguishes causation from correlation in pattern extraction
@@ -153,7 +154,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8
 | 3. Playbook Structure | 0/2 | Planned | - |
 | 4. MCP Server | 0/2 | Planned | - |
 | 5. Scribe Analysis | 0/3 | Planned | - |
-| 6. Confidence System | 0/TBD | Not started | - |
+| 6. Confidence System | 0/2 | Planned | - |
 | 7. Counterfactual Reasoning | 0/TBD | Not started | - |
 | 8. Cold Start Mitigation | 0/TBD | Not started | - |
 
