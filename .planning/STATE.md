@@ -5,14 +5,14 @@
 See: .planning/PROJECT.md (updated 2026-02-13)
 
 **Core value:** Learn what actually works in YOUR codebase from YOUR coding sessions — evidence-based patterns with explicit confidence levels.
-**Current focus:** Phase 2 - Episode Capture (Complete)
+**Current focus:** Phase 3 - Playbook Structure (In Progress)
 
 ## Current Position
 
-Phase: 2 of 8 (Episode Capture)
+Phase: 3 of 8 (Playbook Structure)
 Plan: 2 of 2 in current phase
-Status: Phase 2 Complete
-Last activity: 2026-02-13 — Both Phase 2 plans executed and merged
+Status: Plan 02 Complete — schema migration v1→v2 and PlaybookStore barrel exports
+Last activity: 2026-02-13 — Added migrateSchema, patterns table DDL, re-exports for createPlaybookStore/Pattern types/schemas
 
 Progress: [###                 ] 18%
 
@@ -58,5 +58,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-13
-Stopped at: Phase 2 complete — Plan 01 (hook types, capture functions, 11 tests) and Plan 02 (hook entry point, hooks.json, E2E verified) both merged
-Resume file: .planning/phases/phase-2/
+Stopped at: Phase 3 Plan 02 complete — schema migration v1→v2, patterns table DDL in initSchema, migrateSchema function, re-exports for createPlaybookStore/Pattern types/schemas
+Resume file: .planning/phases/phase-3/

@@ -17,7 +17,7 @@ export const STORAGE_DIR = '.bayesian';
 export const DB_FILE = 'episodes.db';
 
 /** Current schema version. */
-const SCHEMA_VERSION = 1;
+const SCHEMA_VERSION = 2;
 
 /**
  * Initialize the database schema.
@@ -45,6 +45,27 @@ function initSchema(db: Database.Database): void {
     CREATE INDEX IF NOT EXISTS idx_episodes_event_type
       ON episodes (event_type);
 
+    CREATE TABLE IF NOT EXISTS patterns (
+      id TEXT PRIMARY KEY,
+      pattern_type TEXT NOT NULL CHECK(pattern_type IN ('pattern', 'anti_pattern')),
+      title TEXT NOT NULL,
+      context_type TEXT NOT NULL,
+      confidence TEXT NOT NULL CHECK(confidence IN ('very_high', 'high', 'medium', 'low')),
+      rule TEXT NOT NULL,
+      evidence_summary TEXT NOT NULL,
+      observation_count INTEGER NOT NULL DEFAULT 0,
+      success_count INTEGER NOT NULL DEFAULT 0,
+      failure_count INTEGER NOT NULL DEFAULT 0,
+      metadata TEXT NOT NULL DEFAULT '{}',
+      created_at INTEGER DEFAULT (unixepoch()),
+      updated_at INTEGER DEFAULT (unixepoch())
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_patterns_type ON patterns (pattern_type);
+    CREATE INDEX IF NOT EXISTS idx_patterns_confidence ON patterns (confidence);
+    CREATE INDEX IF NOT EXISTS idx_patterns_context_type ON patterns (context_type);
+    CREATE INDEX IF NOT EXISTS idx_patterns_type_confidence ON patterns (pattern_type, confidence);
+
     CREATE TABLE IF NOT EXISTS schema_version (
       version INTEGER PRIMARY KEY,
       applied_at INTEGER DEFAULT (unixepoch())
@@ -60,6 +81,47 @@ function initSchema(db: Database.Database): void {
     db.prepare(
       'INSERT INTO schema_version (version) VALUES (?)'
     ).run(SCHEMA_VERSION);
+  }
+}
+
+/**
+ * Migrate existing databases from older schema versions.
+ *
+ * Upgrades v1 databases (episodes only) to v2 by adding the patterns table.
+ * Idempotent — safe to call multiple times or on fresh databases.
+ */
+function migrateSchema(db: Database.Database): void {
+  const row = db.prepare(
+    'SELECT MAX(version) as version FROM schema_version'
+  ).get() as { version: number } | undefined;
+
+  const currentVersion = row?.version ?? 0;
+
+  if (currentVersion < 2) {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS patterns (
+        id TEXT PRIMARY KEY,
+        pattern_type TEXT NOT NULL CHECK(pattern_type IN ('pattern', 'anti_pattern')),
+        title TEXT NOT NULL,
+        context_type TEXT NOT NULL,
+        confidence TEXT NOT NULL CHECK(confidence IN ('very_high', 'high', 'medium', 'low')),
+        rule TEXT NOT NULL,
+        evidence_summary TEXT NOT NULL,
+        observation_count INTEGER NOT NULL DEFAULT 0,
+        success_count INTEGER NOT NULL DEFAULT 0,
+        failure_count INTEGER NOT NULL DEFAULT 0,
+        metadata TEXT NOT NULL DEFAULT '{}',
+        created_at INTEGER DEFAULT (unixepoch()),
+        updated_at INTEGER DEFAULT (unixepoch())
+      );
+
+      CREATE INDEX IF NOT EXISTS idx_patterns_type ON patterns (pattern_type);
+      CREATE INDEX IF NOT EXISTS idx_patterns_confidence ON patterns (confidence);
+      CREATE INDEX IF NOT EXISTS idx_patterns_context_type ON patterns (context_type);
+      CREATE INDEX IF NOT EXISTS idx_patterns_type_confidence ON patterns (pattern_type, confidence);
+    `);
+
+    db.prepare('INSERT INTO schema_version (version) VALUES (?)').run(2);
   }
 }
 
@@ -113,6 +175,7 @@ export function createStorage(config: StorageConfig): Database.Database {
 
   if (!config.readonly) {
     initSchema(db);
+    migrateSchema(db);
   }
 
   return db;
@@ -120,6 +183,7 @@ export function createStorage(config: StorageConfig): Database.Database {
 
 // Re-exports
 export { createEpisodeStore } from './episodes.js';
+export { createPlaybookStore } from './playbook.js';
 export type {
   Episode,
   EpisodeContext,
@@ -127,10 +191,19 @@ export type {
   EpisodeStore,
   EventType,
   StorageConfig,
+  Pattern,
+  PatternType,
+  ConfidenceLevel,
+  PatternQuery,
+  PatternUpdate,
+  PlaybookStore,
 } from './types.js';
 export {
   EpisodeSchema,
   EpisodePayloadSchema,
   EpisodeContextSchema,
   EventTypeSchema,
+  PatternSchema,
+  PatternTypeSchema,
+  ConfidenceLevelSchema,
 } from './schema.js';

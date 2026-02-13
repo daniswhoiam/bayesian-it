@@ -1,2 +1,1 @@
-- [x] Task 1: Create hook entry point script
-- [x] Task 2: Create plugin hooks.json configuration
+- [x] Task 1: Add schema migration and PlaybookStore integration to index.ts
