@@ -7,19 +7,14 @@ See: .planning/PROJECT.md (updated 2026-02-13)
 **Core value:** Learn what actually works in YOUR codebase from YOUR coding sessions — evidence-based patterns with explicit confidence levels.
 **Current focus:** Phase 2 - Episode Capture
 
-## Status: BLOCKED
-**Reason:** Plan 02-02 depends on Plan 02-01 (core capture logic), which has not completed yet. The files `src/hooks/episode-capture.ts` and `src/hooks/types.ts` do not exist — Plan 02-02 imports `capturePostToolUse` and `captureStop` from these files.
-**Waiting for:** Plan 02-01 to complete and commit `src/hooks/episode-capture.ts` and `src/hooks/types.ts`
-**Last check:** 2026-02-13 13:00
-
 ## Current Position
 
 Phase: 2 of 8 (Episode Capture)
 Plan: 02-02 (Hook entry point and plugin configuration)
-Status: BLOCKED — waiting for Plan 02-01
-Last activity: 2026-02-13 — Checked dependency, Plan 02-01 not yet complete
+Status: Plan 02-02 Complete
+Last activity: 2026-02-13 — Phase 2 Plan 02 executed (hook entry point, hooks.json, E2E verified)
 
-Progress: [##                  ] 12%
+Progress: [###                 ] 18%
 
 ## Performance Metrics
 
@@ -58,10 +53,10 @@ None yet.
 
 ### Blockers/Concerns
 
-- **BLOCKED: Plan 02-02 waiting on Plan 02-01** — Cannot create hook entry point (`hooks/capture-episode.ts`) until the capture logic it imports (`src/hooks/episode-capture.ts`) exists. Plan 02-01 is running in parallel worktree `bayesian-it-p2-01` but has not yet completed its tasks.
+None.
 
 ## Session Continuity
 
 Last session: 2026-02-13
-Stopped at: Dependency check — Plan 02-01 not yet complete, Plan 02-02 blocked
+Stopped at: Completed Phase 2 Plan 02 — Hook entry point and hooks.json, E2E verified with SQLite episode creation
 Resume file: .planning/phases/phase-2/02-02-PLAN.md
