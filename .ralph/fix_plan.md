@@ -1,4 +1,2 @@
-- [x] Task 1: Rename old implementation and write RED tests for Markdown store
-- [x] Task 2: Implement createMarkdownPlaybookStore (GREEN + REFACTOR)
-- [x] Task 1: Update storage/index.ts — createStorage return type, schema v4, re-exports
-- [x] Task 2: Update MCP server and all integration tests
+- [x] Task 1: Augment Scribe system prompt and extend LLM output schemas
+- [x] Task 2: Extend MCP query_playbook tool with causation filtering
