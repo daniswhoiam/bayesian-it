@@ -46,10 +46,11 @@ Plans:
   2. Stop hook fires and finalizes episode when session ends
   3. Hooks do not noticeably slow down Claude Code operation
   4. Episodes contain task context, tool calls, and outcome signals
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] 02-01: TBD
+- [ ] 02-01-PLAN.md — Core capture logic with TDD (hook input types, capturePostToolUse, captureStop, unit tests)
+- [ ] 02-02-PLAN.md — Hook entry point and plugin configuration (stdin reader, hooks.json registration)
 
 ### Phase 3: Playbook Structure
 **Goal**: Playbook exists as agent-optimized structured storage for efficient pattern retrieval
@@ -144,7 +145,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation & Storage | 1/1 | ✓ Complete | 2026-02-13 |
-| 2. Episode Capture | 0/TBD | Not started | - |
+| 2. Episode Capture | 0/2 | Planned | - |
 | 3. Playbook Structure | 0/TBD | Not started | - |
 | 4. MCP Server | 0/TBD | Not started | - |
 | 5. Scribe Analysis | 0/TBD | Not started | - |
