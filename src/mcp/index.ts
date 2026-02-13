@@ -6,14 +6,14 @@
  * Opens the database in read-write mode; handles missing DB gracefully.
  */
 
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type Database from 'better-sqlite3';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { registerQueryPlaybookTool } from './tools/query-playbook.js';
 import { registerAnalyzeEpisodesTool } from './tools/analyze-episodes.js';
-import { createStorage, createPlaybookStore, createEpisodeStore, STORAGE_DIR, DB_FILE } from '../storage/index.js';
+import { createStorage, createMarkdownPlaybookStore, createEpisodeStore, STORAGE_DIR, DB_FILE, PLAYBOOK_DIR } from '../storage/index.js';
 import type { EpisodeStore, PlaybookStore } from '../storage/types.js';
 
 const server = new McpServer({
@@ -29,21 +29,16 @@ let episodeStore: EpisodeStore;
 let db: Database.Database | null = null;
 
 if (existsSync(dbPath)) {
-  db = createStorage({ projectRoot, readonly: false });
-  playbookStore = createPlaybookStore(db);
-  episodeStore = createEpisodeStore(db);
+  const { db: database, playbookDir } = createStorage({ projectRoot, readonly: false });
+  playbookStore = createMarkdownPlaybookStore(playbookDir);
+  episodeStore = createEpisodeStore(database);
+  db = database;
 } else {
-  // No-op stores for first run before any episodes exist
-  playbookStore = {
-    insert() { /* no-op */ },
-    update() { /* no-op */ },
-    findByType: () => [],
-    findByContext: () => [],
-    findByConfidence: () => [],
-    findRelevant: () => [],
-    findById: () => undefined,
-    count: () => 0,
-  };
+  // Markdown store works with empty directory — no no-op needed
+  const playbookDir = join(projectRoot, STORAGE_DIR, PLAYBOOK_DIR);
+  mkdirSync(playbookDir, { recursive: true });
+  playbookStore = createMarkdownPlaybookStore(playbookDir);
+  // No-op episode store for first run before any episodes exist
   episodeStore = {
     insert() { /* no-op */ },
     findBySession: () => [],

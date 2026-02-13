@@ -1,4 +1,2 @@
-- [x] Task 1: Types and Wilson score with TDD
-- [x] Task 2: Threshold mapping and computeConfidence with TDD
-- [x] Task 3: Wire computeConfidence into pattern-writer and update tests
-- [x] Task 4: Add recalculateAllConfidence and integration test
+- [x] Task 1: Update storage/index.ts — createStorage return type, schema v4, re-exports
+- [x] Task 2: Update MCP server and all integration tests
