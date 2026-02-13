@@ -18,7 +18,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 4: MCP Server** - Expose playbook via query_playbook tool
 - [x] **Phase 5: Scribe Analysis** - Pattern and anti-pattern extraction from episodes
 - [x] **Phase 6: Confidence System** - Bayesian confidence tracking and updates
-- [ ] **Phase 7: Counterfactual Reasoning** - Distinguish causation from correlation
+- [x] **Phase 7: Counterfactual Reasoning** - Distinguish causation from correlation
 - [ ] **Phase 8: Cold Start Mitigation** - Pre-seeded patterns and progressive disclosure
 
 ## Phase Details
@@ -144,8 +144,8 @@ Plans:
 **Plans**: 2 plans
 
 Plans:
-- [ ] 07-01-PLAN.md — Causation types, spurious filtering logic, and pattern-writer extension (TDD)
-- [ ] 07-02-PLAN.md — Counterfactual prompt augmentation, LLM schema extension, and MCP query causation filter
+- [x] 07-01-PLAN.md — Causation types, spurious filtering logic, and pattern-writer extension (TDD)
+- [x] 07-02-PLAN.md — Counterfactual prompt augmentation, LLM schema extension, and MCP query causation filter
 
 ### Phase 8: Cold Start Mitigation
 **Goal**: New users get value before the system has learned from their sessions
@@ -175,7 +175,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8
 | 5. Scribe Analysis | 3/3 | ✓ Complete | 2026-02-13 |
 | 6. Confidence System | 2/2 | ✓ Complete | 2026-02-13 |
 | 6.1. Markdown Playbook Migration | 3/3 | ✓ Complete | 2026-02-13 |
-| 7. Counterfactual Reasoning | 0/2 | Ready | - |
+| 7. Counterfactual Reasoning | 2/2 | ✓ Complete | 2026-02-13 |
 | 8. Cold Start Mitigation | 0/TBD | Not started | - |
 
 ---
