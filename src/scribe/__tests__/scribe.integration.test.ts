@@ -26,6 +26,8 @@ vi.mock('@anthropic-ai/sdk', () => ({
               observation_count: 2,
               success_count: 2,
               failure_count: 0,
+              causation_label: 'likely_causal',
+              counterfactual_reasoning: 'Running tests after edits likely catches regressions, though skilled developers might catch issues through other means.',
             }],
           }),
         }],
