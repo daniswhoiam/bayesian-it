@@ -1,4 +1,2 @@
-- [x] Task 1: Create Scribe types and schema v3 migration
-- [x] Task 2: Episode grouper TDD
-- [x] Task 3: Install @anthropic-ai/sdk and implement analyzeEpisodes entry point
-- [x] Task 4: MCP tool registration and server update
+- [x] Task 1: Wire computeConfidence into pattern-writer and update tests
+- [x] Task 2: Add recalculateAllConfidence and integration test
