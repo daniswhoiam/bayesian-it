@@ -26,6 +26,8 @@ const ExtractedPatternsSchema = z.object({
     observation_count: z.number().int(),
     success_count: z.number().int(),
     failure_count: z.number().int(),
+    causation_label: z.enum(['causal', 'likely_causal', 'correlational', 'spurious']),
+    counterfactual_reasoning: z.string(),
   })),
 });
 
@@ -51,10 +53,13 @@ const EXTRACTED_PATTERNS_JSON_SCHEMA = {
             observation_count: { type: 'integer' },
             success_count: { type: 'integer' },
             failure_count: { type: 'integer' },
+            causation_label: { type: 'string', enum: ['causal', 'likely_causal', 'correlational', 'spurious'] },
+            counterfactual_reasoning: { type: 'string' },
           },
           required: [
             'pattern_type', 'title', 'context_type', 'rule',
             'evidence_summary', 'observation_count', 'success_count', 'failure_count',
+            'causation_label', 'counterfactual_reasoning',
           ],
           additionalProperties: false,
         },

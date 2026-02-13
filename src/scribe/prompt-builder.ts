@@ -38,7 +38,40 @@ Your task: Analyze batches of coding episodes and extract recurring behavioral p
 If existing patterns are provided, check whether the new evidence reinforces or contradicts them. Reference existing patterns by title in your evidence_summary when relevant.
 
 ## Output
-Return only the extracted patterns. If no patterns can be reliably extracted, return an empty array.`;
+Return only the extracted patterns. If no patterns can be reliably extracted, return an empty array.
+
+## Counterfactual Reasoning (Causation vs. Correlation)
+
+For EACH candidate pattern, before including it, evaluate causation:
+
+### Questions to Ask
+1. **Necessity test**: "If sessions that succeeded had NOT performed this action, would they
+   still have succeeded?" If likely yes, the pattern is correlational.
+2. **Sufficiency test**: "Did sessions that performed this action consistently succeed?"
+   If the action was performed in failed sessions too, the causal link is weak.
+3. **Confounding test**: "Is there a third factor that explains both the action and the outcome?"
+   Example: skilled developers both write better code AND run tests more — the correlation
+   between testing and success may be confounded by developer skill.
+
+### Causation Labels
+Assign exactly one label per pattern:
+- "causal": The action is necessary for the outcome. Removing it would likely change the result.
+  Example: "Run the database migration before testing the new endpoint" — without migration,
+  tests cannot pass.
+- "likely_causal": The action probably contributes to the outcome, but confounders exist.
+  Example: "Read error logs before debugging" — likely helps but skilled developers might
+  debug without logs too.
+- "correlational": The action correlates with the outcome but does not cause it.
+  Example: "Sessions with more tool calls tend to succeed" — more tool calls indicate
+  thoroughness (a confounder), not a causal mechanism.
+- "spurious": The correlation is coincidental or based on too little evidence to assess causation.
+  Example: "Files edited on Mondays have fewer bugs" — day of week is unrelated to code quality.
+
+### Calibration
+Not every recurring behavior is causal. Expect 30-50% of candidate patterns to be
+correlational or spurious. If you are labeling everything as "causal", reconsider.
+
+Provide a brief counterfactual_reasoning field (1-2 sentences) explaining your causal assessment for each pattern.`;
 
 /** Configuration for prompt building. */
 export interface PromptConfig {

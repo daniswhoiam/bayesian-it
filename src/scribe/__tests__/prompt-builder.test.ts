@@ -146,4 +146,23 @@ describe('buildAnalysisPrompt', () => {
     expect(SCRIBE_SYSTEM_PROMPT).toContain('anti-pattern');
     expect(SCRIBE_SYSTEM_PROMPT).toContain('observation_count');
   });
+
+  it('SCRIBE_SYSTEM_PROMPT contains counterfactual reasoning section', () => {
+    expect(SCRIBE_SYSTEM_PROMPT).toContain('Counterfactual Reasoning');
+    expect(SCRIBE_SYSTEM_PROMPT).toContain('Necessity test');
+    expect(SCRIBE_SYSTEM_PROMPT).toContain('Sufficiency test');
+    expect(SCRIBE_SYSTEM_PROMPT).toContain('Confounding test');
+  });
+
+  it('SCRIBE_SYSTEM_PROMPT contains all four causation labels', () => {
+    expect(SCRIBE_SYSTEM_PROMPT).toContain('"causal"');
+    expect(SCRIBE_SYSTEM_PROMPT).toContain('"likely_causal"');
+    expect(SCRIBE_SYSTEM_PROMPT).toContain('"correlational"');
+    expect(SCRIBE_SYSTEM_PROMPT).toContain('"spurious"');
+  });
+
+  it('SCRIBE_SYSTEM_PROMPT contains calibration guidance', () => {
+    expect(SCRIBE_SYSTEM_PROMPT).toContain('30-50%');
+    expect(SCRIBE_SYSTEM_PROMPT).toContain('counterfactual_reasoning');
+  });
 });
