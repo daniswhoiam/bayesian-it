@@ -61,10 +61,11 @@ Plans:
   2. Patterns are queryable by type, context, and confidence level
   3. Pattern entries have consistent schema (pattern, context, confidence, metadata)
   4. Agent can retrieve relevant patterns in a single query without parsing overhead
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] 03-01: TBD
+- [ ] 03-01-PLAN.md — Pattern types, Zod schemas, and PlaybookStore TDD implementation
+- [ ] 03-02-PLAN.md — Schema migration (v1->v2) and PlaybookStore integration into storage barrel
 
 ### Phase 4: MCP Server
 **Goal**: Claude can query playbook patterns via MCP tool
@@ -146,7 +147,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8
 |-------|----------------|--------|-----------|
 | 1. Foundation & Storage | 1/1 | ✓ Complete | 2026-02-13 |
 | 2. Episode Capture | 0/2 | Planned | - |
-| 3. Playbook Structure | 0/TBD | Not started | - |
+| 3. Playbook Structure | 0/2 | Planned | - |
 | 4. MCP Server | 0/TBD | Not started | - |
 | 5. Scribe Analysis | 0/TBD | Not started | - |
 | 6. Confidence System | 0/TBD | Not started | - |
