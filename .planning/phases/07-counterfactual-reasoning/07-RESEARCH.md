@@ -636,6 +636,54 @@ server.tool(
    - What's unclear: Whether the `analyze_episodes` MCP tool output and scribe_runs table need schema updates to track `spuriousFiltered`.
    - Recommendation: Add `spuriousFiltered` to `AnalysisResult`. Update the scribe_runs table with a `spurious_filtered` column (schema v4 migration can include this alongside the patterns table change). The MCP tool output already serializes the full AnalysisResult.
 
+## ADDENDUM: Architectural Decision — Markdown Playbook (2026-02-13)
+
+**Decision:** Playbook patterns will be stored as Markdown files, not SQLite. Episodes and scribe metadata remain in SQLite.
+
+**Impact on Phase 7:**
+
+1. **Pattern 4 (Causation Label Storage) is superseded.** No schema v4 migration. Causation labels go in Markdown frontmatter alongside existing fields (confidence, observation_count, etc.).
+
+2. **Pattern-writer interface stays the same.** `writePatterns()` calls `store.insert()` and `store.update()` — the PlaybookStore interface is unchanged, only the backend implementation changes (Markdown files instead of SQLite). This is a prerequisite migration, not Phase 7's concern.
+
+3. **MCP query tool filtering.** Instead of SQL `WHERE causation_label != 'spurious'`, filtering happens in application code after reading Markdown files. The `findRelevant()` method handles this internally.
+
+4. **What Phase 7 still owns:**
+   - Counterfactual prompt augmentation (unchanged)
+   - Extended ExtractedPattern schema with causation_label (unchanged)
+   - Spurious filtering logic in pattern-writer (unchanged — still calls `shouldFilterPattern()` before `store.insert()`)
+   - AnalysisResult extension with spuriousFiltered (unchanged)
+
+5. **Prerequisite:** A migration phase (inserted before Phase 7) must convert PlaybookStore from SQLite to Markdown files. Phase 7 plans should assume this migration is complete.
+
+6. **Markdown pattern format example:**
+   ```markdown
+   ---
+   id: 01936a...
+   pattern_type: pattern
+   title: Run tests after editing test files
+   context_type: testing
+   confidence: high
+   causation_label: causal
+   observation_count: 12
+   success_count: 10
+   failure_count: 2
+   created_at: 1739450000
+   updated_at: 1739460000
+   ---
+
+   ## Rule
+   Run tests after editing test files to catch regressions immediately.
+
+   ## Evidence
+   Observed in 12 sessions. 10 successful, 2 failed. Sessions that ran tests after editing
+   had significantly higher success rates.
+
+   ## Counterfactual Reasoning
+   Without running tests after edits, regressions would go undetected until later stages,
+   increasing debugging time. The behavior is causally linked to catching issues early.
+   ```
+
 ## Sources
 
 ### Primary (HIGH confidence)

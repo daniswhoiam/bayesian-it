@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2026-02-13)
 
 **Core value:** Learn what actually works in YOUR codebase from YOUR coding sessions — evidence-based patterns with explicit confidence levels.
-**Current focus:** Phase 6.1 - Markdown Playbook Migration (Plan 03 Complete)
+**Current focus:** Phase 7 - Counterfactual Reasoning (Ready for execution)
 
 ## Current Position
 
-Phase: 6.1 of 8 (Markdown Playbook Migration)
-Plan: 3 of 3 in current phase
-Status: Plan 03 Complete — createStorage returns {db, playbookDir}, MCP server wired to MarkdownPlaybookStore, all integration tests updated, schema v4 migration
-Last activity: 2026-02-13 — Completed Plan 03: storage wiring, MCP server, integration tests updated for Markdown backend
+Phase: 7 of 8 (Counterfactual Reasoning)
+Plan: 0 of 2 in current phase
+Status: Phase 6.1 Complete — All plans merged. Ready to execute Phase 7.
+Last activity: 2026-02-13 — Merged Phase 6.1 (3 plans), all 108 tests passing
 
-Progress: [########            ] 38%
+Progress: [###############     ] 75%
 
 ## Performance Metrics
 
@@ -62,5 +62,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-13
-Stopped at: Phase 6.1 Plan 03 complete — Storage wiring, MCP server, integration tests updated for Markdown backend
-Resume file: .planning/phases/06.1-markdown-playbook-migration/
+Stopped at: Phase 6.1 complete, all 3 plans merged — ready to execute Phase 7 (Counterfactual Reasoning)
+Resume file: .planning/phases/07-counterfactual-reasoning/

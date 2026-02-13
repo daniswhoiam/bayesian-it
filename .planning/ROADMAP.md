@@ -13,11 +13,11 @@ This roadmap delivers a Bayesian learning system for Claude Code that captures c
 Decimal phases appear between their surrounding integers in numeric order.
 
 - [x] **Phase 1: Foundation & Storage** - Per-project episode storage with SQLite/JSONL
-- [ ] **Phase 2: Episode Capture** - Automatic episode capture via Claude Code hooks
-- [ ] **Phase 3: Playbook Structure** - Agent-optimized structured playbook format
-- [ ] **Phase 4: MCP Server** - Expose playbook via query_playbook tool
-- [ ] **Phase 5: Scribe Analysis** - Pattern and anti-pattern extraction from episodes
-- [ ] **Phase 6: Confidence System** - Bayesian confidence tracking and updates
+- [x] **Phase 2: Episode Capture** - Automatic episode capture via Claude Code hooks
+- [x] **Phase 3: Playbook Structure** - Agent-optimized structured playbook format
+- [x] **Phase 4: MCP Server** - Expose playbook via query_playbook tool
+- [x] **Phase 5: Scribe Analysis** - Pattern and anti-pattern extraction from episodes
+- [x] **Phase 6: Confidence System** - Bayesian confidence tracking and updates
 - [ ] **Phase 7: Counterfactual Reasoning** - Distinguish causation from correlation
 - [ ] **Phase 8: Cold Start Mitigation** - Pre-seeded patterns and progressive disclosure
 
@@ -49,8 +49,8 @@ Plans:
 **Plans**: 2 plans
 
 Plans:
-- [ ] 02-01-PLAN.md — Core capture logic with TDD (hook input types, capturePostToolUse, captureStop, unit tests)
-- [ ] 02-02-PLAN.md — Hook entry point and plugin configuration (stdin reader, hooks.json registration)
+- [x] 02-01-PLAN.md — Core capture logic with TDD (hook input types, capturePostToolUse, captureStop, unit tests)
+- [x] 02-02-PLAN.md — Hook entry point and plugin configuration (stdin reader, hooks.json registration)
 
 ### Phase 3: Playbook Structure
 **Goal**: Playbook exists as agent-optimized structured storage for efficient pattern retrieval
@@ -64,8 +64,8 @@ Plans:
 **Plans**: 2 plans
 
 Plans:
-- [ ] 03-01-PLAN.md — Pattern types, Zod schemas, and PlaybookStore TDD implementation
-- [ ] 03-02-PLAN.md — Schema migration (v1->v2) and PlaybookStore integration into storage barrel
+- [x] 03-01-PLAN.md — Pattern types, Zod schemas, and PlaybookStore TDD implementation
+- [x] 03-02-PLAN.md — Schema migration (v1->v2) and PlaybookStore integration into storage barrel
 
 ### Phase 4: MCP Server
 **Goal**: Claude can query playbook patterns via MCP tool
@@ -80,8 +80,8 @@ Plans:
 **Plans**: 2 plans
 
 Plans:
-- [ ] 04-01-PLAN.md — query_playbook MCP tool TDD implementation (tool registration, InMemoryTransport tests)
-- [ ] 04-02-PLAN.md — MCP server entry point and .mcp.json registration (stdio transport, graceful DB handling)
+- [x] 04-01-PLAN.md — query_playbook MCP tool TDD implementation (tool registration, InMemoryTransport tests)
+- [x] 04-02-PLAN.md — MCP server entry point and .mcp.json registration (stdio transport, graceful DB handling)
 
 ### Phase 5: Scribe Analysis
 **Goal**: System extracts patterns and anti-patterns from accumulated episodes
@@ -95,9 +95,9 @@ Plans:
 **Plans**: 3 plans
 
 Plans:
-- [ ] 05-01-PLAN.md — Scribe types, schema v3 migration (scribe_runs table), episode grouper TDD
-- [ ] 05-02-PLAN.md — Prompt builder and pattern writer TDD (analysis prompt construction, deduplication)
-- [ ] 05-03-PLAN.md — analyzeEpisodes pipeline, analyze_episodes MCP tool, server update
+- [x] 05-01-PLAN.md — Scribe types, schema v3 migration (scribe_runs table), episode grouper TDD
+- [x] 05-02-PLAN.md — Prompt builder and pattern writer TDD (analysis prompt construction, deduplication)
+- [x] 05-03-PLAN.md — analyzeEpisodes pipeline, analyze_episodes MCP tool, server update
 
 ### Phase 6: Confidence System
 **Goal**: Patterns track observation counts and success/failure rates
@@ -112,8 +112,8 @@ Plans:
 **Plans**: 2 plans
 
 Plans:
-- [ ] 06-01-PLAN.md — Confidence module TDD (Wilson score, thresholds, computeConfidence, types)
-- [ ] 06-02-PLAN.md — Integration into pattern-writer pipeline and recalculateAll utility
+- [x] 06-01-PLAN.md — Confidence module TDD (Wilson score, thresholds, computeConfidence, types)
+- [x] 06-02-PLAN.md — Integration into pattern-writer pipeline and recalculateAll utility
 
 ### Phase 06.1: Markdown Playbook Migration (INSERTED)
 
@@ -129,9 +129,9 @@ Plans:
 **Plans:** 3 plans
 
 Plans:
-- [ ] 06.1-01-PLAN.md — Markdown serialization TDD (gray-matter, patternToMarkdown/markdownToPattern)
-- [ ] 06.1-02-PLAN.md — createMarkdownPlaybookStore TDD (full PlaybookStore implementation, file-backed)
-- [ ] 06.1-03-PLAN.md — Wiring (createStorage return type, MCP server, integration tests, schema v4)
+- [x] 06.1-01-PLAN.md — Markdown serialization TDD (gray-matter, patternToMarkdown/markdownToPattern)
+- [x] 06.1-02-PLAN.md — createMarkdownPlaybookStore TDD (full PlaybookStore implementation, file-backed)
+- [x] 06.1-03-PLAN.md — Wiring (createStorage return type, MCP server, integration tests, schema v4)
 
 ### Phase 7: Counterfactual Reasoning
 **Goal**: Scribe distinguishes causation from correlation in pattern extraction
@@ -169,12 +169,13 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
 | 1. Foundation & Storage | 1/1 | ✓ Complete | 2026-02-13 |
-| 2. Episode Capture | 0/2 | Planned | - |
-| 3. Playbook Structure | 0/2 | Planned | - |
-| 4. MCP Server | 0/2 | Planned | - |
-| 5. Scribe Analysis | 0/3 | Planned | - |
-| 6. Confidence System | 0/2 | Planned | - |
-| 7. Counterfactual Reasoning | 0/2 | Planned | - |
+| 2. Episode Capture | 2/2 | ✓ Complete | 2026-02-13 |
+| 3. Playbook Structure | 2/2 | ✓ Complete | 2026-02-13 |
+| 4. MCP Server | 2/2 | ✓ Complete | 2026-02-13 |
+| 5. Scribe Analysis | 3/3 | ✓ Complete | 2026-02-13 |
+| 6. Confidence System | 2/2 | ✓ Complete | 2026-02-13 |
+| 6.1. Markdown Playbook Migration | 3/3 | ✓ Complete | 2026-02-13 |
+| 7. Counterfactual Reasoning | 0/2 | Ready | - |
 | 8. Cold Start Mitigation | 0/TBD | Not started | - |
 
 ---
