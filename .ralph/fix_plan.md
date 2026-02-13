@@ -1,2 +1,2 @@
-- [x] Task 1: Create MCP server entry point with graceful DB handling
-- [x] Task 2: Update .mcp.json and verify end-to-end server registration
+- [x] Task 1: Create Scribe types and schema v3 migration
+- [x] Task 2: Episode grouper TDD

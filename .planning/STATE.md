@@ -5,14 +5,14 @@
 See: .planning/PROJECT.md (updated 2026-02-13)
 
 **Core value:** Learn what actually works in YOUR codebase from YOUR coding sessions — evidence-based patterns with explicit confidence levels.
-**Current focus:** Phase 4 - MCP Server (Plan 02 Complete)
+**Current focus:** Phase 5 - Scribe Analysis (Plan 01 Complete)
 
 ## Current Position
 
-Phase: 4 of 8 (MCP Server)
-Plan: 2 of 2 in current phase
-Status: Plan 02 Complete — MCP server entry point and .mcp.json registration
-Last activity: 2026-02-13 — Created src/mcp/index.ts with stdio transport, graceful DB handling, no-op store for missing DB; registered bayesian-playbook in .mcp.json
+Phase: 5 of 8 (Scribe Analysis)
+Plan: 1 of 3 in current phase
+Status: Plan 01 Complete — Scribe types, schema v3 migration, episode grouper TDD
+Last activity: 2026-02-13 — Created src/scribe/types.ts (6 interfaces), added scribe_runs table via schema v3 migration, implemented and tested episode grouper (7 tests)
 
 Progress: [####                ] 25%
 
@@ -58,5 +58,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-13
-Stopped at: Phase 4 Plan 02 complete — MCP server entry point with stdio transport, graceful missing-DB handling via no-op store, .mcp.json registration alongside context7
-Resume file: .planning/phases/phase-4/
+Stopped at: Phase 5 Plan 01 complete — Scribe types (ScribeConfig, SessionBatch, SummarizedEpisode, ExtractedPattern, AnalysisResult, ScribeRun), schema v3 with scribe_runs table, episode grouper with 7 passing tests
+Resume file: .planning/phases/phase-5/
