@@ -15,6 +15,26 @@ import type { ExtractedPattern, AnalysisResult } from './types.js';
 /** Default minimum observation count for pattern creation. */
 const DEFAULT_MIN_OBSERVATION_COUNT = 2;
 
+/** Causation labels that should be filtered before playbook insertion. */
+const FILTERED_CAUSATION_LABELS: ReadonlySet<string> = new Set(['spurious']);
+
+/** Returns true if the candidate pattern should be filtered (not stored). */
+export function shouldFilterPattern(candidate: ExtractedPattern): boolean {
+  return candidate.causation_label != null && FILTERED_CAUSATION_LABELS.has(candidate.causation_label);
+}
+
+/** Build causation metadata entries, omitting undefined values. */
+function buildCausationMetadata(candidate: ExtractedPattern): Record<string, unknown> {
+  const meta: Record<string, unknown> = {};
+  if (candidate.causation_label != null) {
+    meta.causation_label = candidate.causation_label;
+  }
+  if (candidate.counterfactual_reasoning != null) {
+    meta.counterfactual_reasoning = candidate.counterfactual_reasoning;
+  }
+  return meta;
+}
+
 /**
  * Find an existing pattern that matches the candidate by title (case-insensitive)
  * and context_type.
@@ -55,8 +75,15 @@ export function writePatterns(
   let patternsExtracted = 0;
   let antiPatternsExtracted = 0;
   let patternsUpdated = 0;
+  let spuriousFiltered = 0;
 
   for (const candidate of extracted) {
+    // Filter spurious patterns (Phase 7 counterfactual reasoning)
+    if (shouldFilterPattern(candidate)) {
+      spuriousFiltered++;
+      continue;
+    }
+
     // Skip patterns below minimum observation threshold
     if (candidate.observation_count < minObservationCount) {
       continue;
@@ -81,6 +108,10 @@ export function writePatterns(
           success_count: mergedSuccesses,
           failure_count: mergedFailures,
         }),
+        metadata: {
+          ...similar.metadata,
+          ...buildCausationMetadata(candidate),
+        },
       });
       patternsUpdated++;
     } else {
@@ -101,7 +132,7 @@ export function writePatterns(
         observation_count: candidate.observation_count,
         success_count: candidate.success_count,
         failure_count: candidate.failure_count,
-        metadata: {},
+        metadata: buildCausationMetadata(candidate),
       });
 
       if (candidate.pattern_type === 'pattern') {
@@ -118,5 +149,6 @@ export function writePatterns(
     patternsUpdated,
     episodesProcessed: 0,
     sessionsAnalyzed: 0,
+    spuriousFiltered,
   };
 }

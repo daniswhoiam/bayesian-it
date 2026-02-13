@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { writePatterns } from '../pattern-writer.js';
+import { writePatterns, shouldFilterPattern } from '../pattern-writer.js';
 import type { ExtractedPattern } from '../types.js';
 import type { Pattern, PlaybookStore } from '../../storage/types.js';
 
@@ -30,6 +30,8 @@ function makeExtracted(overrides: Partial<ExtractedPattern> = {}): ExtractedPatt
     observation_count: 3,
     success_count: 2,
     failure_count: 1,
+    causation_label: 'causal',
+    counterfactual_reasoning: 'Test reasoning',
     ...overrides,
   };
 }
@@ -204,5 +206,141 @@ describe('writePatterns', () => {
 
     expect(result.patternsExtracted).toBe(2);
     expect(result.antiPatternsExtracted).toBe(1);
+  });
+
+  it('filters out patterns with causation_label spurious', () => {
+    const store = createMockStore();
+    const extracted = [
+      makeExtracted({ title: 'Spurious Pattern', causation_label: 'spurious', observation_count: 3 }),
+      makeExtracted({ title: 'Causal Pattern', causation_label: 'causal', observation_count: 3 }),
+    ];
+
+    const result = writePatterns(extracted, store, {});
+
+    expect(store.insert).toHaveBeenCalledTimes(1);
+    expect(result.spuriousFiltered).toBe(1);
+  });
+
+  it('inserts correlational patterns with causation metadata in metadata field', () => {
+    const store = createMockStore();
+    const extracted = [
+      makeExtracted({
+        title: 'Correlational Pattern',
+        causation_label: 'correlational',
+        counterfactual_reasoning: 'Correlation only, not causation',
+        observation_count: 3,
+      }),
+    ];
+
+    writePatterns(extracted, store, {});
+
+    expect(store.insert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        metadata: expect.objectContaining({
+          causation_label: 'correlational',
+          counterfactual_reasoning: 'Correlation only, not causation',
+        }),
+      })
+    );
+  });
+
+  it('inserts causal patterns with causation metadata in metadata field', () => {
+    const store = createMockStore();
+    const extracted = [
+      makeExtracted({
+        title: 'Causal Pattern',
+        causation_label: 'causal',
+        counterfactual_reasoning: 'Definitely caused the outcome',
+        observation_count: 3,
+      }),
+    ];
+
+    writePatterns(extracted, store, {});
+
+    expect(store.insert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        metadata: expect.objectContaining({
+          causation_label: 'causal',
+          counterfactual_reasoning: 'Definitely caused the outcome',
+        }),
+      })
+    );
+  });
+
+  it('propagates causation metadata on pattern update', () => {
+    const existing = makeExistingPattern({
+      title: 'existing pattern',
+      context_type: 'testing',
+    });
+    const store = createMockStore([existing]);
+    const extracted = [
+      makeExtracted({
+        title: 'Existing Pattern',
+        context_type: 'testing',
+        causation_label: 'likely_causal',
+        counterfactual_reasoning: 'Likely caused the outcome',
+        observation_count: 2,
+      }),
+    ];
+
+    writePatterns(extracted, store, {});
+
+    expect(store.update).toHaveBeenCalledWith(
+      existing.id,
+      expect.objectContaining({
+        metadata: expect.objectContaining({
+          causation_label: 'likely_causal',
+          counterfactual_reasoning: 'Likely caused the outcome',
+        }),
+      })
+    );
+  });
+
+  it('spurious filtering happens before observation count check', () => {
+    const store = createMockStore();
+    const extracted = [
+      makeExtracted({
+        title: 'High Count Spurious',
+        causation_label: 'spurious',
+        observation_count: 10,
+      }),
+    ];
+
+    const result = writePatterns(extracted, store, {});
+
+    expect(store.insert).not.toHaveBeenCalled();
+    expect(result.spuriousFiltered).toBe(1);
+  });
+
+  it('returns spuriousFiltered count in AnalysisResult', () => {
+    const store = createMockStore();
+    const extracted = [
+      makeExtracted({ title: 'Spurious One', causation_label: 'spurious', observation_count: 3 }),
+      makeExtracted({ title: 'Causal One', causation_label: 'causal', observation_count: 3 }),
+      makeExtracted({ title: 'Correlational One', causation_label: 'correlational', observation_count: 3 }),
+    ];
+
+    const result = writePatterns(extracted, store, {});
+
+    expect(result.spuriousFiltered).toBe(1);
+    expect(result.patternsExtracted).toBe(2);
+  });
+});
+
+describe('shouldFilterPattern', () => {
+  it('returns true for spurious patterns', () => {
+    expect(shouldFilterPattern(makeExtracted({ causation_label: 'spurious' }))).toBe(true);
+  });
+
+  it('returns false for causal patterns', () => {
+    expect(shouldFilterPattern(makeExtracted({ causation_label: 'causal' }))).toBe(false);
+  });
+
+  it('returns false for likely_causal patterns', () => {
+    expect(shouldFilterPattern(makeExtracted({ causation_label: 'likely_causal' }))).toBe(false);
+  });
+
+  it('returns false for correlational patterns', () => {
+    expect(shouldFilterPattern(makeExtracted({ causation_label: 'correlational' }))).toBe(false);
   });
 });
