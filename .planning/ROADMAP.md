@@ -156,10 +156,12 @@ Plans:
   2. System communicates "learning mode" status to user
   3. Patterns are surfaced progressively (only after 3+ confirming observations)
   4. Pre-seeded patterns are clearly distinguished from learned patterns
-**Plans**: TBD
+**Plans**: 3 plans
 
 Plans:
-- [ ] 08-01: TBD
+- [ ] 08-01-PLAN.md — Seed catalog and seeding mechanism (TDD)
+- [ ] 08-02-PLAN.md — Source provenance tagging in pattern-writer
+- [ ] 08-03-PLAN.md — MCP tool learning status, source field, and server seeding integration
 
 ## Progress
 
@@ -176,7 +178,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8
 | 6. Confidence System | 2/2 | ✓ Complete | 2026-02-13 |
 | 6.1. Markdown Playbook Migration | 3/3 | ✓ Complete | 2026-02-13 |
 | 7. Counterfactual Reasoning | 2/2 | ✓ Complete | 2026-02-13 |
-| 8. Cold Start Mitigation | 0/TBD | Not started | - |
+| 8. Cold Start Mitigation | 0/3 | Not started | - |
 
 ---
 *Roadmap created: 2026-02-13*
