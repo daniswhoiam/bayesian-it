@@ -120,11 +120,12 @@ describe('writePatterns', () => {
         observation_count: 8,
         success_count: 6,
         failure_count: 2,
+        confidence: expect.stringMatching(/^(very_high|high|medium|low)$/),
       })
     );
   });
 
-  it('sets confidence to low for newly created patterns', () => {
+  it('computes valid confidence level for newly created patterns', () => {
     const store = createMockStore();
     const extracted = [makeExtracted()];
 
@@ -132,8 +133,42 @@ describe('writePatterns', () => {
 
     expect(store.insert).toHaveBeenCalledWith(
       expect.objectContaining({
-        confidence: 'low',
+        confidence: expect.stringMatching(/^(very_high|high|medium|low)$/),
       })
+    );
+  });
+
+  it('computes confidence for new pattern based on observation data', () => {
+    const store = createMockStore();
+    // obs=3, s=2, f=1 → Wilson LB on 2/3 ≈ 0.29, obs=3 but score < 0.35 → 'low'
+    const extracted = [makeExtracted({
+      observation_count: 3,
+      success_count: 2,
+      failure_count: 1,
+    })];
+
+    writePatterns(extracted, store, {});
+
+    expect(store.insert).toHaveBeenCalledWith(
+      expect.objectContaining({ confidence: 'low' })
+    );
+  });
+
+  it('computes confidence for new anti-pattern based on failure data', () => {
+    const store = createMockStore();
+    // Anti-pattern: obs=3, s=0, f=3 → Wilson LB on 3/3 ≈ 0.56, obs=3 meets medium (0.35, 3) → 'medium'
+    const extracted = [makeExtracted({
+      pattern_type: 'anti_pattern',
+      title: 'Never Skip Tests',
+      observation_count: 3,
+      success_count: 0,
+      failure_count: 3,
+    })];
+
+    writePatterns(extracted, store, {});
+
+    expect(store.insert).toHaveBeenCalledWith(
+      expect.objectContaining({ confidence: 'medium' })
     );
   });
 

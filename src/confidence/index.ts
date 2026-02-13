@@ -9,7 +9,7 @@
 import { wilsonScoreLowerBound } from './wilson-score.js';
 import { scoreToLabel } from './thresholds.js';
 import type { ConfidenceInput } from './types.js';
-import type { ConfidenceLevel } from '../storage/types.js';
+import type { ConfidenceLevel, PlaybookStore } from '../storage/types.js';
 
 export type { ConfidenceInput, ConfidenceThresholds } from './types.js';
 export { DEFAULT_THRESHOLDS, scoreToLabel } from './thresholds.js';
@@ -38,4 +38,34 @@ export function computeConfidence(input: ConfidenceInput): ConfidenceLevel {
   const score = wilsonScoreLowerBound(relevantCount, total);
 
   return scoreToLabel(score, input.observation_count);
+}
+
+/**
+ * Recalculate confidence for all patterns in the store.
+ *
+ * Iterates over every pattern, computes the confidence level from its
+ * current observation data, and updates any pattern whose stored confidence
+ * differs from the computed value. Useful for:
+ * - Migrating Phase 5 patterns that were hardcoded to `'low'`
+ * - Recalibrating after threshold changes
+ *
+ * @param store - PlaybookStore to read and update patterns
+ * @returns The number of patterns whose confidence was changed
+ */
+export function recalculateAllConfidence(store: PlaybookStore): number {
+  const allPatterns = store.findRelevant({});
+  let changed = 0;
+  for (const pattern of allPatterns) {
+    const newConfidence = computeConfidence({
+      pattern_type: pattern.pattern_type,
+      observation_count: pattern.observation_count,
+      success_count: pattern.success_count,
+      failure_count: pattern.failure_count,
+    });
+    if (newConfidence !== pattern.confidence) {
+      store.update(pattern.id, { confidence: newConfidence });
+      changed++;
+    }
+  }
+  return changed;
 }

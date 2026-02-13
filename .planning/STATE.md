@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2026-02-13)
 
 **Core value:** Learn what actually works in YOUR codebase from YOUR coding sessions — evidence-based patterns with explicit confidence levels.
-**Current focus:** Phase 6 - Confidence System (Plan 01 Complete)
+**Current focus:** Phase 6 - Confidence System (Plan 02 Complete)
 
 ## Current Position
 
 Phase: 6 of 8 (Confidence System)
-Plan: 1 of 2 in current phase
-Status: Plan 01 Complete — Wilson score, thresholds, computeConfidence public API
-Last activity: 2026-02-13 — Completed Plan 01: types, Wilson score lower bound, threshold mapping, computeConfidence with TDD (31 tests)
+Plan: 2 of 2 in current phase
+Status: Plan 02 Complete — pattern-writer wired to computeConfidence, recalculateAllConfidence utility with integration tests
+Last activity: 2026-02-13 — Completed Plan 02: confidence wiring in pattern-writer, recalculateAllConfidence, 97 tests passing
 
-Progress: [######              ] 31%
+Progress: [########            ] 38%
 
 ## Performance Metrics
 
@@ -58,5 +58,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-13
-Stopped at: Phase 6 Plan 01 complete — Wilson score, thresholds, computeConfidence, 92 tests passing, typecheck clean
+Stopped at: Phase 6 Plan 02 complete — All tasks implemented, 97 tests passing, typecheck clean
 Resume file: .planning/phases/06-confidence-system/

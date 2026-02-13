@@ -1,2 +1,4 @@
 - [x] Task 1: Types and Wilson score with TDD
 - [x] Task 2: Threshold mapping and computeConfidence with TDD
+- [x] Task 3: Wire computeConfidence into pattern-writer and update tests
+- [x] Task 4: Add recalculateAllConfidence and integration test
