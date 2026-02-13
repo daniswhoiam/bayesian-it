@@ -32,10 +32,10 @@ Decimal phases appear between their surrounding integers in numeric order.
   2. Episodes are stored in a project-specific location (.bayesian/)
   3. Different projects have isolated episode storage (no cross-project data)
   4. Storage format is human-inspectable (SQLite/JSONL readable with standard tools)
-**Plans**: TBD
+**Plans**: 1 plan
 
 Plans:
-- [ ] 01-01: TBD
+- [ ] 01-01-PLAN.md — Episode storage foundation (TypeScript project, Zod schemas, SQLite EpisodeStore)
 
 ### Phase 2: Episode Capture
 **Goal**: System automatically captures coding episodes during Claude Code sessions
@@ -142,7 +142,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation & Storage | 0/TBD | Not started | - |
+| 1. Foundation & Storage | 0/1 | Planned | - |
 | 2. Episode Capture | 0/TBD | Not started | - |
 | 3. Playbook Structure | 0/TBD | Not started | - |
 | 4. MCP Server | 0/TBD | Not started | - |
