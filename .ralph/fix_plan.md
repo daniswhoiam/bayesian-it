@@ -1,2 +1,4 @@
 - [x] Task 1: Seed catalog and seeding logic with TDD
 - [x] Task 2: Add source provenance tagging to pattern-writer
+- [x] Task 3: Add learning status and source field to query_playbook
+- [x] Task 4: Integrate seedPlaybook into MCP server startup

@@ -15,6 +15,7 @@ import { registerQueryPlaybookTool } from './tools/query-playbook.js';
 import { registerAnalyzeEpisodesTool } from './tools/analyze-episodes.js';
 import { createStorage, createMarkdownPlaybookStore, createEpisodeStore, STORAGE_DIR, DB_FILE, PLAYBOOK_DIR } from '../storage/index.js';
 import type { EpisodeStore, PlaybookStore } from '../storage/types.js';
+import { seedPlaybook } from '../seeds/index.js';
 
 const server = new McpServer({
   name: 'bayesian-playbook',
@@ -33,11 +34,13 @@ if (existsSync(dbPath)) {
   playbookStore = createMarkdownPlaybookStore(playbookDir);
   episodeStore = createEpisodeStore(database);
   db = database;
+  try { seedPlaybook(playbookDir); } catch { /* Seeding must never prevent server startup */ }
 } else {
   // Markdown store works with empty directory — no no-op needed
   const playbookDir = join(projectRoot, STORAGE_DIR, PLAYBOOK_DIR);
   mkdirSync(playbookDir, { recursive: true });
   playbookStore = createMarkdownPlaybookStore(playbookDir);
+  try { seedPlaybook(playbookDir); } catch { /* Seeding must never prevent server startup */ }
   // No-op episode store for first run before any episodes exist
   episodeStore = {
     insert() { /* no-op */ },
