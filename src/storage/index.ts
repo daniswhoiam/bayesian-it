@@ -17,7 +17,7 @@ export const STORAGE_DIR = '.bayesian';
 export const DB_FILE = 'episodes.db';
 
 /** Current schema version. */
-const SCHEMA_VERSION = 2;
+const SCHEMA_VERSION = 3;
 
 /**
  * Initialize the database schema.
@@ -65,6 +65,18 @@ function initSchema(db: Database.Database): void {
     CREATE INDEX IF NOT EXISTS idx_patterns_confidence ON patterns (confidence);
     CREATE INDEX IF NOT EXISTS idx_patterns_context_type ON patterns (context_type);
     CREATE INDEX IF NOT EXISTS idx_patterns_type_confidence ON patterns (pattern_type, confidence);
+
+    CREATE TABLE IF NOT EXISTS scribe_runs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      started_at INTEGER NOT NULL DEFAULT (unixepoch()),
+      completed_at INTEGER,
+      episodes_processed INTEGER NOT NULL DEFAULT 0,
+      patterns_extracted INTEGER NOT NULL DEFAULT 0,
+      anti_patterns_extracted INTEGER NOT NULL DEFAULT 0,
+      last_episode_timestamp INTEGER,
+      status TEXT NOT NULL CHECK(status IN ('running', 'completed', 'failed')) DEFAULT 'running',
+      error_message TEXT
+    );
 
     CREATE TABLE IF NOT EXISTS schema_version (
       version INTEGER PRIMARY KEY,
@@ -122,6 +134,23 @@ function migrateSchema(db: Database.Database): void {
     `);
 
     db.prepare('INSERT INTO schema_version (version) VALUES (?)').run(2);
+  }
+
+  if (currentVersion < 3) {
+    db.exec(`
+      CREATE TABLE IF NOT EXISTS scribe_runs (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        started_at INTEGER NOT NULL DEFAULT (unixepoch()),
+        completed_at INTEGER,
+        episodes_processed INTEGER NOT NULL DEFAULT 0,
+        patterns_extracted INTEGER NOT NULL DEFAULT 0,
+        anti_patterns_extracted INTEGER NOT NULL DEFAULT 0,
+        last_episode_timestamp INTEGER,
+        status TEXT NOT NULL CHECK(status IN ('running', 'completed', 'failed')) DEFAULT 'running',
+        error_message TEXT
+      );
+    `);
+    db.prepare('INSERT INTO schema_version (version) VALUES (?)').run(3);
   }
 }
 

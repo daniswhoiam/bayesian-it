@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2026-02-13)
 
 **Core value:** Learn what actually works in YOUR codebase from YOUR coding sessions — evidence-based patterns with explicit confidence levels.
-**Current focus:** Phase 4 - MCP Server (Plan 02 Complete)
+**Current focus:** Phase 5 - Scribe Analysis (Plan 03 In Progress)
 
 ## Current Position
 
-Phase: 4 of 8 (MCP Server)
-Plan: 2 of 2 in current phase
-Status: Plan 02 Complete — MCP server entry point and .mcp.json registration
-Last activity: 2026-02-13 — Created src/mcp/index.ts with stdio transport, graceful DB handling, no-op store for missing DB; registered bayesian-playbook in .mcp.json
+Phase: 5 of 8 (Scribe Analysis)
+Plan: 3 of 3 in current phase
+Status: Plan 03 In Progress — Wiring pipeline and MCP integration
+Last activity: 2026-02-13 — Starting Plan 03: analyzeEpisodes entry point, integration tests, MCP tool
 
-Progress: [####                ] 25%
+Progress: [######              ] 31%
 
 ## Performance Metrics
 
@@ -58,5 +58,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-13
-Stopped at: Phase 4 Plan 02 complete — MCP server entry point with stdio transport, graceful missing-DB handling via no-op store, .mcp.json registration alongside context7
-Resume file: .planning/phases/phase-4/
+Stopped at: Phase 5 Plan 03 in progress — Implementing analyzeEpisodes entry point, integration tests, and MCP tool registration
+Resume file: .planning/phases/phase-5/

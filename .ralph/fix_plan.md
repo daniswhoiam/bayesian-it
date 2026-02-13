@@ -1,2 +1,2 @@
-- [x] Task 1: Create MCP server entry point with graceful DB handling
-- [x] Task 2: Update .mcp.json and verify end-to-end server registration
+- [ ] Task 1: Install @anthropic-ai/sdk and implement analyzeEpisodes entry point
+- [ ] Task 2: MCP tool registration and server update
