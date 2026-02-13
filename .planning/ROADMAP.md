@@ -19,7 +19,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 5: Scribe Analysis** - Pattern and anti-pattern extraction from episodes
 - [x] **Phase 6: Confidence System** - Bayesian confidence tracking and updates
 - [x] **Phase 7: Counterfactual Reasoning** - Distinguish causation from correlation
-- [ ] **Phase 8: Cold Start Mitigation** - Pre-seeded patterns and progressive disclosure
+- [x] **Phase 8: Cold Start Mitigation** - Pre-seeded patterns and progressive disclosure
 
 ## Phase Details
 
@@ -159,9 +159,9 @@ Plans:
 **Plans**: 3 plans
 
 Plans:
-- [ ] 08-01-PLAN.md — Seed catalog and seeding mechanism (TDD)
-- [ ] 08-02-PLAN.md — Source provenance tagging in pattern-writer
-- [ ] 08-03-PLAN.md — MCP tool learning status, source field, and server seeding integration
+- [x] 08-01-PLAN.md — Seed catalog and seeding mechanism (TDD)
+- [x] 08-02-PLAN.md — Source provenance tagging in pattern-writer
+- [x] 08-03-PLAN.md — MCP tool learning status, source field, and server seeding integration
 
 ## Progress
 
@@ -178,7 +178,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8
 | 6. Confidence System | 2/2 | ✓ Complete | 2026-02-13 |
 | 6.1. Markdown Playbook Migration | 3/3 | ✓ Complete | 2026-02-13 |
 | 7. Counterfactual Reasoning | 2/2 | ✓ Complete | 2026-02-13 |
-| 8. Cold Start Mitigation | 0/3 | Not started | - |
+| 8. Cold Start Mitigation | 3/3 | ✓ Complete | 2026-02-13 |
 
 ---
 *Roadmap created: 2026-02-13*
