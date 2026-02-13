@@ -75,27 +75,27 @@ Which phases cover which requirements. Updated during roadmap creation.
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| EPIS-01 | TBD | Pending |
-| EPIS-02 | TBD | Pending |
-| EPIS-03 | TBD | Pending |
-| PLAY-01 | TBD | Pending |
-| PLAY-02 | TBD | Pending |
-| PLAY-03 | TBD | Pending |
-| PLAY-04 | TBD | Pending |
-| SCRB-01 | TBD | Pending |
-| SCRB-02 | TBD | Pending |
-| SCRB-03 | TBD | Pending |
-| SCRB-04 | TBD | Pending |
-| INTG-01 | TBD | Pending |
-| INTG-02 | TBD | Pending |
-| INTG-03 | TBD | Pending |
-| INTG-04 | TBD | Pending |
+| EPIS-01 | Phase 2 | Pending |
+| EPIS-02 | Phase 1 | Pending |
+| EPIS-03 | Phase 1 | Pending |
+| PLAY-01 | Phase 3 | Pending |
+| PLAY-02 | Phase 4 | Pending |
+| PLAY-03 | Phase 6 | Pending |
+| PLAY-04 | Phase 6 | Pending |
+| SCRB-01 | Phase 5 | Pending |
+| SCRB-02 | Phase 5 | Pending |
+| SCRB-03 | Phase 6 | Pending |
+| SCRB-04 | Phase 7 | Pending |
+| INTG-01 | Phase 4 | Pending |
+| INTG-02 | Phase 2 | Pending |
+| INTG-03 | Phase 4 | Pending |
+| INTG-04 | Phase 8 | Pending |
 
 **Coverage:**
 - v1 requirements: 15 total
-- Mapped to phases: 0
-- Unmapped: 15 (pending roadmap)
+- Mapped to phases: 15
+- Unmapped: 0
 
 ---
 *Requirements defined: 2026-02-13*
-*Last updated: 2026-02-13 after initial definition*
+*Last updated: 2026-02-13 after roadmap creation*
