@@ -92,10 +92,12 @@ Plans:
   2. Recurring successful behaviors are extracted as patterns
   3. Behaviors correlated with failure are extracted as anti-patterns
   4. Extracted patterns are written to playbook in structured format
-**Plans**: TBD
+**Plans**: 3 plans
 
 Plans:
-- [ ] 05-01: TBD
+- [ ] 05-01-PLAN.md — Scribe types, schema v3 migration (scribe_runs table), episode grouper TDD
+- [ ] 05-02-PLAN.md — Prompt builder and pattern writer TDD (analysis prompt construction, deduplication)
+- [ ] 05-03-PLAN.md — analyzeEpisodes pipeline, analyze_episodes MCP tool, server update
 
 ### Phase 6: Confidence System
 **Goal**: Patterns track observation counts and success/failure rates
@@ -150,7 +152,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8
 | 2. Episode Capture | 0/2 | Planned | - |
 | 3. Playbook Structure | 0/2 | Planned | - |
 | 4. MCP Server | 0/2 | Planned | - |
-| 5. Scribe Analysis | 0/TBD | Not started | - |
+| 5. Scribe Analysis | 0/3 | Planned | - |
 | 6. Confidence System | 0/TBD | Not started | - |
 | 7. Counterfactual Reasoning | 0/TBD | Not started | - |
 | 8. Cold Start Mitigation | 0/TBD | Not started | - |
