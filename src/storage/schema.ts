@@ -40,3 +40,31 @@ export const EpisodeSchema = z.object({
 export type EpisodeContextInput = z.input<typeof EpisodeContextSchema>;
 export type EpisodePayloadInput = z.input<typeof EpisodePayloadSchema>;
 export type EpisodeInput = z.input<typeof EpisodeSchema>;
+
+// --- Playbook schemas ---
+
+/** Schema for pattern type enumeration. */
+export const PatternTypeSchema = z.enum(['pattern', 'anti_pattern']);
+
+/** Schema for confidence level enumeration. */
+export const ConfidenceLevelSchema = z.enum(['very_high', 'high', 'medium', 'low']);
+
+/** Schema for a complete pattern record. */
+export const PatternSchema = z.object({
+  id: z.string().uuid(),
+  pattern_type: PatternTypeSchema,
+  title: z.string().min(1),
+  context_type: z.string().min(1),
+  confidence: ConfidenceLevelSchema,
+  rule: z.string().min(1),
+  evidence_summary: z.string().min(1),
+  observation_count: z.number().int().nonnegative(),
+  success_count: z.number().int().nonnegative(),
+  failure_count: z.number().int().nonnegative(),
+  metadata: z.record(z.string(), z.unknown()).default({}),
+  created_at: z.number().int().positive().optional(),
+  updated_at: z.number().int().positive().optional(),
+});
+
+/** Inferred input type from PatternSchema. */
+export type PatternInput = z.input<typeof PatternSchema>;
