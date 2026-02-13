@@ -12,9 +12,9 @@ This roadmap delivers a Bayesian learning system for Claude Code that captures c
 
 Decimal phases appear between their surrounding integers in numeric order.
 
-- [ ] **Phase 1: Foundation & Storage** - Per-project episode storage with SQLite/JSONL
+- [x] **Phase 1: Foundation & Storage** - Per-project episode storage with SQLite/JSONL
 - [ ] **Phase 2: Episode Capture** - Automatic episode capture via Claude Code hooks
-- [ ] **Phase 3: Playbook Structure** - Human-readable Markdown playbook format
+- [ ] **Phase 3: Playbook Structure** - Agent-optimized structured playbook format
 - [ ] **Phase 4: MCP Server** - Expose playbook via query_playbook tool
 - [ ] **Phase 5: Scribe Analysis** - Pattern and anti-pattern extraction from episodes
 - [ ] **Phase 6: Confidence System** - Bayesian confidence tracking and updates
@@ -35,7 +35,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 **Plans**: 1 plan
 
 Plans:
-- [ ] 01-01-PLAN.md — Episode storage foundation (TypeScript project, Zod schemas, SQLite EpisodeStore)
+- [x] 01-01-PLAN.md — Episode storage foundation (TypeScript project, Zod schemas, SQLite EpisodeStore)
 
 ### Phase 2: Episode Capture
 **Goal**: System automatically captures coding episodes during Claude Code sessions
@@ -52,13 +52,14 @@ Plans:
 - [ ] 02-01: TBD
 
 ### Phase 3: Playbook Structure
-**Goal**: Playbook exists as human-readable Markdown files
+**Goal**: Playbook exists as agent-optimized structured storage for efficient pattern retrieval
 **Depends on**: Phase 1
 **Requirements**: PLAY-01
 **Success Criteria** (what must be TRUE):
-  1. Playbook directory structure exists in .bayesian/
-  2. Playbook files are readable Markdown (human can read with text editor)
-  3. Pattern entries have consistent structure (pattern, context, confidence)
+  1. Playbook storage exists in .bayesian/ (SQLite table or structured JSON)
+  2. Patterns are queryable by type, context, and confidence level
+  3. Pattern entries have consistent schema (pattern, context, confidence, metadata)
+  4. Agent can retrieve relevant patterns in a single query without parsing overhead
 **Plans**: TBD
 
 Plans:
@@ -87,7 +88,7 @@ Plans:
   1. Scribe process can be triggered to analyze episodes
   2. Recurring successful behaviors are extracted as patterns
   3. Behaviors correlated with failure are extracted as anti-patterns
-  4. Extracted patterns are written to playbook in Markdown format
+  4. Extracted patterns are written to playbook in structured format
 **Plans**: TBD
 
 Plans:
@@ -142,7 +143,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8
 
 | Phase | Plans Complete | Status | Completed |
 |-------|----------------|--------|-----------|
-| 1. Foundation & Storage | 0/1 | Planned | - |
+| 1. Foundation & Storage | 1/1 | ✓ Complete | 2026-02-13 |
 | 2. Episode Capture | 0/TBD | Not started | - |
 | 3. Playbook Structure | 0/TBD | Not started | - |
 | 4. MCP Server | 0/TBD | Not started | - |
