@@ -5,14 +5,19 @@
 See: .planning/PROJECT.md (updated 2026-02-13)
 
 **Core value:** Learn what actually works in YOUR codebase from YOUR coding sessions — evidence-based patterns with explicit confidence levels.
-**Current focus:** Phase 1 - Foundation & Storage
+**Current focus:** Phase 2 - Episode Capture
+
+## Status: BLOCKED
+**Reason:** Plan 02-02 depends on Plan 02-01 (core capture logic), which has not completed yet. The files `src/hooks/episode-capture.ts` and `src/hooks/types.ts` do not exist — Plan 02-02 imports `capturePostToolUse` and `captureStop` from these files.
+**Waiting for:** Plan 02-01 to complete and commit `src/hooks/episode-capture.ts` and `src/hooks/types.ts`
+**Last check:** 2026-02-13 13:00
 
 ## Current Position
 
-Phase: 1 of 8 (Foundation & Storage)
-Plan: 1 of 1 in current phase
-Status: Phase Complete
-Last activity: 2026-02-13 — Phase 1 Plan 1 executed
+Phase: 2 of 8 (Episode Capture)
+Plan: 02-02 (Hook entry point and plugin configuration)
+Status: BLOCKED — waiting for Plan 02-01
+Last activity: 2026-02-13 — Checked dependency, Plan 02-01 not yet complete
 
 Progress: [##                  ] 12%
 
@@ -53,10 +58,10 @@ None yet.
 
 ### Blockers/Concerns
 
-None yet.
+- **BLOCKED: Plan 02-02 waiting on Plan 02-01** — Cannot create hook entry point (`hooks/capture-episode.ts`) until the capture logic it imports (`src/hooks/episode-capture.ts`) exists. Plan 02-01 is running in parallel worktree `bayesian-it-p2-01` but has not yet completed its tasks.
 
 ## Session Continuity
 
 Last session: 2026-02-13
-Stopped at: Completed phase-1 PLAN.md — Phase 1 complete, ready for Phase 2
-Resume file: .planning/phases/phase-1/SUMMARY.md
+Stopped at: Dependency check — Plan 02-01 not yet complete, Plan 02-02 blocked
+Resume file: .planning/phases/phase-2/02-02-PLAN.md
