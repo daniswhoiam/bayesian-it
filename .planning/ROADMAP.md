@@ -123,10 +123,11 @@ Plans:
   1. Scribe prompts include counterfactual questions ("would outcome differ without this action")
   2. Patterns marked with causation confidence (not just correlation)
   3. Spurious patterns are filtered or flagged before playbook inclusion
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] 07-01: TBD
+- [ ] 07-01-PLAN.md — Causation types, spurious filtering logic, and pattern-writer extension (TDD)
+- [ ] 07-02-PLAN.md — Counterfactual prompt augmentation, LLM schema extension, and MCP query causation filter
 
 ### Phase 8: Cold Start Mitigation
 **Goal**: New users get value before the system has learned from their sessions
@@ -155,7 +156,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8
 | 4. MCP Server | 0/2 | Planned | - |
 | 5. Scribe Analysis | 0/3 | Planned | - |
 | 6. Confidence System | 0/2 | Planned | - |
-| 7. Counterfactual Reasoning | 0/TBD | Not started | - |
+| 7. Counterfactual Reasoning | 0/2 | Planned | - |
 | 8. Cold Start Mitigation | 0/TBD | Not started | - |
 
 ---
