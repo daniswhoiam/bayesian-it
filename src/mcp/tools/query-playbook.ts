@@ -5,7 +5,7 @@ import type { PlaybookStore } from "../../storage/types.js";
 export function registerQueryPlaybookTool(server: McpServer, store: PlaybookStore): void {
   server.tool(
     "query_playbook",
-    "Query learned patterns from the project playbook. Returns patterns with confidence levels, causation assessments, actionable rules, and evidence summaries. Use at session start with min_confidence='high' for an overview, or on-demand with context_type to get patterns relevant to your current task. Patterns are filtered by default to exclude spurious correlations.",
+    "Query learned patterns from the project playbook. Returns patterns with confidence levels, actionable rules, and evidence summaries. Use at session start with min_confidence='high' for an overview, or on-demand with context_type to get patterns relevant to your current task. Patterns are filtered by default to exclude spurious correlations. Response includes learning_status indicating whether the system has learned from your project yet, and each pattern includes a source field ('pre-seeded' or 'learned').",
     {
       context_type: z.string().optional().describe(
         "Filter by context type (e.g., 'testing', 'refactoring', 'debugging', 'error-handling')"
@@ -27,6 +27,25 @@ export function registerQueryPlaybookTool(server: McpServer, store: PlaybookStor
       ),
     },
     async ({ context_type, pattern_type, min_confidence, causation_filter, limit }) => {
+      // Compute learning status from ALL patterns (not just the filtered subset)
+      const allPatterns = store.findRelevant({});
+      const learnedCount = allPatterns.filter(
+        p => (p.metadata?.source as string | undefined) !== 'pre-seeded'
+      ).length;
+      const preSeededCount = allPatterns.filter(
+        p => (p.metadata?.source as string | undefined) === 'pre-seeded'
+      ).length;
+
+      const learningStatus = {
+        mode: learnedCount === 0 ? 'learning' as const : 'active' as const,
+        learned_patterns: learnedCount,
+        pre_seeded_patterns: preSeededCount,
+        total_patterns: allPatterns.length,
+        message: learnedCount === 0
+          ? 'System is in learning mode. Patterns shown are pre-seeded defaults, not yet validated for this project. They will be strengthened or replaced as the system learns from your coding sessions.'
+          : `System has learned ${learnedCount} pattern(s) from your coding sessions. Pre-seeded patterns are being validated against project-specific evidence.`,
+      };
+
       const patterns = store.findRelevant({
         contextType: context_type,
         patternType: pattern_type,
@@ -51,7 +70,10 @@ export function registerQueryPlaybookTool(server: McpServer, store: PlaybookStor
 
       if (filtered.length === 0) {
         return {
-          content: [{ type: "text" as const, text: "No patterns found matching the query." }],
+          content: [{
+            type: "text" as const,
+            text: JSON.stringify({ learning_status: learningStatus, patterns: [] }, null, 2),
+          }],
         };
       }
 
@@ -61,6 +83,7 @@ export function registerQueryPlaybookTool(server: McpServer, store: PlaybookStor
         confidence: p.confidence,
         context: p.context_type,
         causation: (p.metadata?.causation_label as string | undefined) ?? 'unassessed',
+        source: (p.metadata?.source as string | undefined) ?? 'learned',
         rule: p.rule,
         evidence: p.evidence_summary,
         observations: p.observation_count,
@@ -70,7 +93,10 @@ export function registerQueryPlaybookTool(server: McpServer, store: PlaybookStor
       }));
 
       return {
-        content: [{ type: "text" as const, text: JSON.stringify(formatted, null, 2) }],
+        content: [{
+          type: "text" as const,
+          text: JSON.stringify({ learning_status: learningStatus, patterns: formatted }, null, 2),
+        }],
       };
     }
   );

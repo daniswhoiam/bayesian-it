@@ -28,6 +28,13 @@ function makePattern(overrides: Partial<Pattern> = {}): Pattern {
   };
 }
 
+/** Helper to parse the query_playbook response into { learning_status, patterns }. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function parseResponse(result: any): { learning_status: Record<string, unknown>; patterns: Array<Record<string, unknown>> } {
+  const text = (result.content as Array<{ type: string; text: string }>)[0].text;
+  return JSON.parse(text);
+}
+
 describe('query_playbook MCP tool', () => {
   let testDir: string;
   let client: Client;
@@ -115,9 +122,8 @@ describe('query_playbook MCP tool', () => {
       arguments: {},
     });
 
-    const text = (result.content as Array<{ type: string; text: string }>)[0].text;
-    const patterns = JSON.parse(text);
-    expect(patterns).toHaveLength(5);
+    const parsed = parseResponse(result);
+    expect(parsed.patterns).toHaveLength(5);
   });
 
   it('filters by context_type', async () => {
@@ -126,10 +132,9 @@ describe('query_playbook MCP tool', () => {
       arguments: { context_type: 'testing' },
     });
 
-    const text = (result.content as Array<{ type: string; text: string }>)[0].text;
-    const patterns = JSON.parse(text);
-    expect(patterns).toHaveLength(2);
-    expect(patterns.every((p: { context: string }) => p.context === 'testing')).toBe(true);
+    const parsed = parseResponse(result);
+    expect(parsed.patterns).toHaveLength(2);
+    expect(parsed.patterns.every((p) => p.context === 'testing')).toBe(true);
   });
 
   it('filters by pattern_type', async () => {
@@ -138,10 +143,9 @@ describe('query_playbook MCP tool', () => {
       arguments: { pattern_type: 'anti_pattern' },
     });
 
-    const text = (result.content as Array<{ type: string; text: string }>)[0].text;
-    const patterns = JSON.parse(text);
-    expect(patterns).toHaveLength(2);
-    expect(patterns.every((p: { type: string }) => p.type === 'anti_pattern')).toBe(true);
+    const parsed = parseResponse(result);
+    expect(parsed.patterns).toHaveLength(2);
+    expect(parsed.patterns.every((p) => p.type === 'anti_pattern')).toBe(true);
   });
 
   it('filters by min_confidence', async () => {
@@ -150,11 +154,10 @@ describe('query_playbook MCP tool', () => {
       arguments: { min_confidence: 'high' },
     });
 
-    const text = (result.content as Array<{ type: string; text: string }>)[0].text;
-    const patterns = JSON.parse(text);
+    const parsed = parseResponse(result);
     // Should include very_high and high, but not medium or low
-    expect(patterns).toHaveLength(3);
-    const confidences = patterns.map((p: { confidence: string }) => p.confidence);
+    expect(parsed.patterns).toHaveLength(3);
+    const confidences = parsed.patterns.map((p) => p.confidence);
     expect(confidences).not.toContain('medium');
     expect(confidences).not.toContain('low');
   });
@@ -165,19 +168,19 @@ describe('query_playbook MCP tool', () => {
       arguments: { limit: 2 },
     });
 
-    const text = (result.content as Array<{ type: string; text: string }>)[0].text;
-    const patterns = JSON.parse(text);
-    expect(patterns).toHaveLength(2);
+    const parsed = parseResponse(result);
+    expect(parsed.patterns).toHaveLength(2);
   });
 
-  it('returns friendly message when no patterns match', async () => {
+  it('returns empty patterns array when no patterns match', async () => {
     const result = await client.callTool({
       name: 'query_playbook',
       arguments: { context_type: 'nonexistent-context' },
     });
 
-    const text = (result.content as Array<{ type: string; text: string }>)[0].text;
-    expect(text).toContain('No patterns found');
+    const parsed = parseResponse(result);
+    expect(parsed.patterns).toHaveLength(0);
+    expect(parsed.learning_status).toBeDefined();
   });
 
   it('returns patterns with confidence and observation data', async () => {
@@ -186,11 +189,10 @@ describe('query_playbook MCP tool', () => {
       arguments: { context_type: 'testing', pattern_type: 'pattern', min_confidence: 'high' },
     });
 
-    const text = (result.content as Array<{ type: string; text: string }>)[0].text;
-    const patterns = JSON.parse(text);
-    expect(patterns).toHaveLength(1);
+    const parsed = parseResponse(result);
+    expect(parsed.patterns).toHaveLength(1);
 
-    const pattern = patterns[0];
+    const pattern = parsed.patterns[0];
     expect(pattern).toHaveProperty('title');
     expect(pattern).toHaveProperty('type');
     expect(pattern).toHaveProperty('confidence');
@@ -202,5 +204,117 @@ describe('query_playbook MCP tool', () => {
 
     expect(pattern.title).toBe('Use vitest for testing');
     expect(pattern.success_rate).toBe('90%');
+  });
+
+  // --- Phase 8: Learning status and source provenance tests ---
+
+  it('response includes learning_status with active mode when learned patterns exist', async () => {
+    const result = await client.callTool({
+      name: 'query_playbook',
+      arguments: {},
+    });
+
+    const parsed = parseResponse(result);
+    expect(parsed.learning_status).toBeDefined();
+    expect(parsed.learning_status.mode).toBe('active');
+    expect(parsed.learning_status.learned_patterns).toBeGreaterThan(0);
+  });
+
+  it('response includes learning_status with learning mode when only pre-seeded patterns exist', async () => {
+    // Create a fresh store with only pre-seeded patterns
+    const freshDir = mkdtempSync(join(tmpdir(), 'query-playbook-learning-'));
+    const freshStore = createMarkdownPlaybookStore(freshDir);
+    freshStore.insert(makePattern({
+      title: 'Pre-seeded pattern A',
+      metadata: { source: 'pre-seeded' },
+    }));
+    freshStore.insert(makePattern({
+      title: 'Pre-seeded pattern B',
+      metadata: { source: 'pre-seeded' },
+    }));
+
+    const freshServer = new McpServer({ name: 'test-learning', version: '0.1.0' });
+    registerQueryPlaybookTool(freshServer, freshStore);
+
+    const freshClient = new Client({ name: 'test-client-learning', version: '0.1.0' });
+    const [ct, st] = InMemoryTransport.createLinkedPair();
+    await freshServer.connect(st);
+    await freshClient.connect(ct);
+
+    const result = await freshClient.callTool({
+      name: 'query_playbook',
+      arguments: {},
+    });
+
+    const parsed = parseResponse(result);
+    expect(parsed.learning_status.mode).toBe('learning');
+    expect(parsed.learning_status.pre_seeded_patterns).toBe(2);
+    expect(parsed.learning_status.learned_patterns).toBe(0);
+    expect(parsed.learning_status.message).toContain('learning mode');
+
+    await freshClient.close();
+    await freshServer.close();
+    rmSync(freshDir, { recursive: true, force: true });
+  });
+
+  it('patterns include source field', async () => {
+    // Create a store with both pre-seeded and learned patterns
+    const mixDir = mkdtempSync(join(tmpdir(), 'query-playbook-mix-'));
+    const mixStore = createMarkdownPlaybookStore(mixDir);
+    mixStore.insert(makePattern({
+      title: 'Seeded pattern',
+      metadata: { source: 'pre-seeded' },
+    }));
+    mixStore.insert(makePattern({
+      title: 'Learned pattern',
+      metadata: { source: 'learned' },
+    }));
+
+    const mixServer = new McpServer({ name: 'test-mix', version: '0.1.0' });
+    registerQueryPlaybookTool(mixServer, mixStore);
+
+    const mixClient = new Client({ name: 'test-client-mix', version: '0.1.0' });
+    const [ct, st] = InMemoryTransport.createLinkedPair();
+    await mixServer.connect(st);
+    await mixClient.connect(ct);
+
+    const result = await mixClient.callTool({
+      name: 'query_playbook',
+      arguments: {},
+    });
+
+    const parsed = parseResponse(result);
+    const seeded = parsed.patterns.find((p) => p.title === 'Seeded pattern');
+    const learned = parsed.patterns.find((p) => p.title === 'Learned pattern');
+    expect(seeded?.source).toBe('pre-seeded');
+    expect(learned?.source).toBe('learned');
+
+    await mixClient.close();
+    await mixServer.close();
+    rmSync(mixDir, { recursive: true, force: true });
+  });
+
+  it('patterns without source metadata default to learned', async () => {
+    const result = await client.callTool({
+      name: 'query_playbook',
+      arguments: {},
+    });
+
+    const parsed = parseResponse(result);
+    expect(parsed.patterns.length).toBeGreaterThan(0);
+    expect(parsed.patterns.every((p) => p.source === 'learned')).toBe(true);
+  });
+
+  it('empty result still includes learning_status', async () => {
+    const result = await client.callTool({
+      name: 'query_playbook',
+      arguments: { context_type: 'nonexistent-context' },
+    });
+
+    const parsed = parseResponse(result);
+    expect(parsed.learning_status).toBeDefined();
+    expect(parsed.learning_status.mode).toBeDefined();
+    expect(parsed.learning_status.total_patterns).toBeDefined();
+    expect(parsed.patterns).toHaveLength(0);
   });
 });
