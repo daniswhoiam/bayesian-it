@@ -1,4 +1,2 @@
-- [x] Task 1: Rename old implementation and write RED tests for Markdown store
-- [x] Task 2: Implement createMarkdownPlaybookStore (GREEN + REFACTOR)
-- [x] Task 1: Update storage/index.ts — createStorage return type, schema v4, re-exports
-- [x] Task 2: Update MCP server and all integration tests
+- [x] Task 1: RED — Add failing tests for causation types, spurious filtering, and metadata propagation
+- [x] Task 2: GREEN + REFACTOR — Implement shouldFilterPattern and extend writePatterns
