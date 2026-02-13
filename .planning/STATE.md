@@ -5,14 +5,14 @@
 See: .planning/PROJECT.md (updated 2026-02-13)
 
 **Core value:** Learn what actually works in YOUR codebase from YOUR coding sessions — evidence-based patterns with explicit confidence levels.
-**Current focus:** Phase 6 - Confidence System (Plan 02 Complete)
+**Current focus:** Phase 6.1 - Markdown Playbook Migration (Plan 02 Complete)
 
 ## Current Position
 
-Phase: 6 of 8 (Confidence System)
-Plan: 2 of 2 in current phase
-Status: Plan 02 Complete — pattern-writer wired to computeConfidence, recalculateAllConfidence utility with integration tests
-Last activity: 2026-02-13 — Completed Plan 02: confidence wiring in pattern-writer, recalculateAllConfidence, 97 tests passing
+Phase: 6.1 of 8 (Markdown Playbook Migration)
+Plan: 2 of 3 in current phase
+Status: Plan 02 Complete — createMarkdownPlaybookStore implements all 8 PlaybookStore methods, 100 tests passing
+Last activity: 2026-02-13 — Completed Plan 02: Markdown-backed PlaybookStore, SQLite impl preserved as playbook-sqlite.ts
 
 Progress: [########            ] 38%
 
@@ -42,7 +42,7 @@ Progress: [########            ] 38%
 Decisions are logged in PROJECT.md Key Decisions table.
 Recent decisions affecting current work:
 
-- **Playbook format: agent-optimized, not human-readable** — Playbook storage uses structured format (SQLite) optimized for agent retrieval and querying, not Markdown for human reading. Human inspection available via CLI tools. (2026-02-13)
+- **Playbook format: Markdown files, episodes stay SQLite** — Playbook patterns stored as Markdown files (human-readable, git-diffable, Claude-native). Episodes and scribe run metadata stay in SQLite (high-write, append-heavy, operational). Migration from SQLite PlaybookStore to Markdown required before Phase 7. (2026-02-13)
 - **Zod v3 over v4** — Used Zod v3 (3.25.x) instead of v4; v4 not yet stable, v3 provides full needed functionality. (2026-02-13)
 - **Prepared statements pattern** — SQL statements prepared once at store creation, reused per call for performance. (2026-02-13)
 - **Schema versioning from day one** — schema_version table included for future migration support. (2026-02-13)
@@ -51,6 +51,10 @@ Recent decisions affecting current work:
 
 None yet.
 
+### Roadmap Evolution
+
+- Phase 6.1 inserted after Phase 6: Markdown Playbook Migration (URGENT) — Convert PlaybookStore from SQLite to Markdown files. Episodes and scribe metadata stay in SQLite. Required before Phase 7 (Counterfactual Reasoning) can execute.
+
 ### Blockers/Concerns
 
 None.
@@ -58,5 +62,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-13
-Stopped at: Phase 6 Plan 02 complete — All tasks implemented, 97 tests passing, typecheck clean
-Resume file: .planning/phases/06-confidence-system/
+Stopped at: Phase 6.1 Plan 02 complete — Markdown PlaybookStore implemented, 100 tests passing, typecheck clean
+Resume file: .planning/phases/06.1-markdown-playbook-migration/
