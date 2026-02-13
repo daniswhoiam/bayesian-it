@@ -5,14 +5,14 @@
 See: .planning/PROJECT.md (updated 2026-02-13)
 
 **Core value:** Learn what actually works in YOUR codebase from YOUR coding sessions — evidence-based patterns with explicit confidence levels.
-**Current focus:** Phase 5 - Scribe Analysis (All Plans Complete)
+**Current focus:** Phase 6 - Confidence System (Plan 01 Complete)
 
 ## Current Position
 
-Phase: 5 of 8 (Scribe Analysis)
-Plan: 3 of 3 in current phase
-Status: All Plans Complete — Scribe types, schema v3, episode grouper, prompt builder, pattern writer, analyzeEpisodes orchestration, MCP tool
-Last activity: 2026-02-13 — Completed Plan 03: analyzeEpisodes orchestration, integration tests, analyze_episodes MCP tool
+Phase: 6 of 8 (Confidence System)
+Plan: 1 of 2 in current phase
+Status: Plan 01 Complete — Wilson score, thresholds, computeConfidence public API
+Last activity: 2026-02-13 — Completed Plan 01: types, Wilson score lower bound, threshold mapping, computeConfidence with TDD (31 tests)
 
 Progress: [######              ] 31%
 
@@ -58,5 +58,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-13
-Stopped at: Phase 5 Plan 03 complete — All tasks implemented, 61 tests passing, typecheck clean
-Resume file: .planning/phases/phase-5/
+Stopped at: Phase 6 Plan 01 complete — Wilson score, thresholds, computeConfidence, 92 tests passing, typecheck clean
+Resume file: .planning/phases/06-confidence-system/
