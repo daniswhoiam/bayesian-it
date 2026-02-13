@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2026-02-13)
 
 **Core value:** Learn what actually works in YOUR codebase from YOUR coding sessions — evidence-based patterns with explicit confidence levels.
-**Current focus:** Phase 5 - Scribe Analysis (Plan 01 Complete)
+**Current focus:** Phase 5 - Scribe Analysis (Plans 01 & 02 Complete)
 
 ## Current Position
 
 Phase: 5 of 8 (Scribe Analysis)
-Plan: 1 of 3 in current phase
-Status: Plan 01 Complete — Scribe types, schema v3 migration, episode grouper TDD
-Last activity: 2026-02-13 — Created src/scribe/types.ts (6 interfaces), added scribe_runs table via schema v3 migration, implemented and tested episode grouper (7 tests)
+Plan: 2 of 3 in current phase
+Status: Plans 01 & 02 Complete — Scribe types, schema v3, episode grouper, prompt builder, pattern writer
+Last activity: 2026-02-13 — Implemented buildAnalysisPrompt, SCRIBE_SYSTEM_PROMPT, writePatterns with deduplication; 13 new tests passing
 
-Progress: [####                ] 25%
+Progress: [######              ] 31%
 
 ## Performance Metrics
 
@@ -58,5 +58,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-13
-Stopped at: Phase 5 Plan 01 complete — Scribe types (ScribeConfig, SessionBatch, SummarizedEpisode, ExtractedPattern, AnalysisResult, ScribeRun), schema v3 with scribe_runs table, episode grouper with 7 passing tests
+Stopped at: Phase 5 Plan 02 complete — Prompt builder (buildAnalysisPrompt, SCRIBE_SYSTEM_PROMPT) and pattern writer (writePatterns with dedup by title+context_type, count merging, min observation filter)
 Resume file: .planning/phases/phase-5/

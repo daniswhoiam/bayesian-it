@@ -1,0 +1,108 @@
+/**
+ * Pattern writer for the Scribe analysis pipeline.
+ *
+ * Validates extracted patterns, deduplicates against existing
+ * playbook entries, and writes new/updated patterns to storage.
+ * This is the final step in the Scribe pipeline after the LLM
+ * has extracted candidate patterns from episode data.
+ */
+
+import { v7 as uuidv7 } from 'uuid';
+import type { Pattern, PlaybookStore } from '../storage/types.js';
+import type { ExtractedPattern, AnalysisResult } from './types.js';
+
+/** Default minimum observation count for pattern creation. */
+const DEFAULT_MIN_OBSERVATION_COUNT = 2;
+
+/**
+ * Find an existing pattern that matches the candidate by title (case-insensitive)
+ * and context_type.
+ */
+function findSimilarPattern(
+  existing: Pattern[],
+  candidate: ExtractedPattern
+): Pattern | undefined {
+  return existing.find(
+    (p) =>
+      p.context_type === candidate.context_type &&
+      p.title.toLowerCase() === candidate.title.toLowerCase()
+  );
+}
+
+/**
+ * Write extracted patterns to the PlaybookStore with deduplication.
+ *
+ * For each extracted pattern:
+ * 1. Filters out patterns with observation_count below minObservationCount
+ * 2. Checks for existing pattern with same title + context_type
+ * 3. If match: merges observation/success/failure counts and updates evidence
+ * 4. If no match: inserts new pattern with confidence='low'
+ *
+ * @param extracted - Patterns extracted by the LLM
+ * @param store - PlaybookStore for reading/writing patterns
+ * @param config - Configuration (minObservationCount)
+ * @returns Summary of patterns created and updated
+ */
+export function writePatterns(
+  extracted: ExtractedPattern[],
+  store: PlaybookStore,
+  config: { minObservationCount?: number }
+): AnalysisResult {
+  const minObservationCount =
+    config.minObservationCount ?? DEFAULT_MIN_OBSERVATION_COUNT;
+
+  let patternsExtracted = 0;
+  let antiPatternsExtracted = 0;
+  let patternsUpdated = 0;
+
+  for (const candidate of extracted) {
+    // Skip patterns below minimum observation threshold
+    if (candidate.observation_count < minObservationCount) {
+      continue;
+    }
+
+    const existingPatterns = store.findByContext(candidate.context_type);
+    const similar = findSimilarPattern(existingPatterns, candidate);
+
+    if (similar) {
+      // Update existing pattern: merge counts and update evidence
+      store.update(similar.id, {
+        observation_count:
+          similar.observation_count + candidate.observation_count,
+        success_count: similar.success_count + candidate.success_count,
+        failure_count: similar.failure_count + candidate.failure_count,
+        evidence_summary: candidate.evidence_summary,
+      });
+      patternsUpdated++;
+    } else {
+      // Insert new pattern with confidence='low' (Phase 6 computes proper confidence)
+      store.insert({
+        id: uuidv7(),
+        pattern_type: candidate.pattern_type,
+        title: candidate.title,
+        context_type: candidate.context_type,
+        confidence: 'low',
+        rule: candidate.rule,
+        evidence_summary: candidate.evidence_summary,
+        observation_count: candidate.observation_count,
+        success_count: candidate.success_count,
+        failure_count: candidate.failure_count,
+        metadata: {},
+      });
+
+      if (candidate.pattern_type === 'pattern') {
+        patternsExtracted++;
+      } else {
+        antiPatternsExtracted++;
+      }
+    }
+  }
+
+  return {
+    patternsExtracted,
+    antiPatternsExtracted,
+    patternsUpdated,
+    episodesProcessed: 0,
+    sessionsAnalyzed: 0,
+  };
+}
