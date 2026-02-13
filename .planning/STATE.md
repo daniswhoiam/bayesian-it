@@ -5,14 +5,14 @@
 See: .planning/PROJECT.md (updated 2026-02-13)
 
 **Core value:** Learn what actually works in YOUR codebase from YOUR coding sessions — evidence-based patterns with explicit confidence levels.
-**Current focus:** Phase 3 - Playbook Structure (Plan 01 Complete)
+**Current focus:** Phase 3 - Playbook Structure (In Progress)
 
 ## Current Position
 
 Phase: 3 of 8 (Playbook Structure)
-Plan: 1 of 2 in current phase
-Status: Plan 01 Complete
-Last activity: 2026-02-13 — Plan 01 executed: Pattern types, Zod schemas, and PlaybookStore with 17 tests (TDD)
+Plan: 2 of 2 in current phase
+Status: Plan 02 Complete — schema migration v1→v2 and PlaybookStore barrel exports
+Last activity: 2026-02-13 — Added migrateSchema, patterns table DDL, re-exports for createPlaybookStore/Pattern types/schemas
 
 Progress: [###                 ] 18%
 
@@ -58,5 +58,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-13
-Stopped at: Phase 3 Plan 01 complete — Pattern types (types.ts), Zod schemas (schema.ts), PlaybookStore (playbook.ts) with 17 passing tests. Plan 02 (migration + barrel exports) executing in parallel worktree.
+Stopped at: Phase 3 Plan 02 complete — schema migration v1→v2, patterns table DDL in initSchema, migrateSchema function, re-exports for createPlaybookStore/Pattern types/schemas
 Resume file: .planning/phases/phase-3/

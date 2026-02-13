@@ -1,2 +1,1 @@
-- [x] Task 1: Add Pattern types and Zod schemas
-- [x] Task 2: Implement PlaybookStore with TDD (RED-GREEN-REFACTOR)
+- [x] Task 1: Add schema migration and PlaybookStore integration to index.ts
