@@ -1,11 +1,13 @@
 /**
- * PlaybookStore implementation backed by SQLite.
+ * PlaybookStore implementation backed by Markdown files.
  *
- * Uses prepared statements for performance and Zod validation
- * on insert to ensure data integrity.
+ * Each pattern is stored as an individual .md file with YAML frontmatter.
+ * Uses patternToMarkdown/markdownToPattern from ./markdown.ts for serialization.
  */
 
-import type Database from 'better-sqlite3';
+import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync } from 'node:fs';
+import { join, extname } from 'node:path';
+import { patternToMarkdown, markdownToPattern } from './markdown.js';
 import { PatternSchema } from './schema.js';
 import type {
   Pattern,
@@ -16,47 +18,13 @@ import type {
   PlaybookStore,
 } from './types.js';
 
-/** Raw row shape returned from SQLite queries. */
-interface PatternRow {
-  id: string;
-  pattern_type: string;
-  title: string;
-  context_type: string;
-  confidence: string;
-  rule: string;
-  evidence_summary: string;
-  observation_count: number;
-  success_count: number;
-  failure_count: number;
-  metadata: string;
-  created_at: number;
-  updated_at: number;
-}
-
-/**
- * Parse a raw database row into a Pattern object.
- * Deserializes the JSON metadata column back into an object.
- */
-function parsePatternRow(row: PatternRow): Pattern {
-  return {
-    id: row.id,
-    pattern_type: row.pattern_type as PatternType,
-    title: row.title,
-    context_type: row.context_type,
-    confidence: row.confidence as ConfidenceLevel,
-    rule: row.rule,
-    evidence_summary: row.evidence_summary,
-    observation_count: row.observation_count,
-    success_count: row.success_count,
-    failure_count: row.failure_count,
-    metadata: JSON.parse(row.metadata) as Record<string, unknown>,
-    created_at: row.created_at,
-    updated_at: row.updated_at,
-  };
-}
-
 /** Confidence ordering from highest to lowest. */
 const CONFIDENCE_ORDER: ConfidenceLevel[] = ['very_high', 'high', 'medium', 'low'];
+
+/** Numeric rank for a confidence level (lower = higher confidence). */
+function confidenceRank(level: ConfidenceLevel): number {
+  return CONFIDENCE_ORDER.indexOf(level);
+}
 
 /**
  * Return all confidence levels at or above the given level.
@@ -67,175 +35,140 @@ function confidenceLevelsAtOrAbove(level: ConfidenceLevel): ConfidenceLevel[] {
   return CONFIDENCE_ORDER.slice(0, index + 1);
 }
 
-/** SQL CASE expression for ordering by confidence DESC. */
-const CONFIDENCE_ORDER_CASE = `
-  CASE confidence
-    WHEN 'very_high' THEN 1
-    WHEN 'high' THEN 2
-    WHEN 'medium' THEN 3
-    WHEN 'low' THEN 4
-  END
-`;
+/** Sort patterns by confidence DESC then observation_count DESC. */
+function sortPatterns(patterns: Pattern[]): Pattern[] {
+  return patterns.slice().sort((a, b) => {
+    const confDiff = confidenceRank(a.confidence) - confidenceRank(b.confidence);
+    if (confDiff !== 0) return confDiff;
+    return b.observation_count - a.observation_count;
+  });
+}
+
+/** Remove keys with undefined values from an object. */
+function stripUndefined<T extends Record<string, unknown>>(obj: T): Partial<T> {
+  const result: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(obj)) {
+    if (value !== undefined) {
+      result[key] = value;
+    }
+  }
+  return result as Partial<T>;
+}
 
 /**
- * Create a PlaybookStore backed by a SQLite database.
+ * Create a PlaybookStore backed by Markdown files on disk.
  *
- * Prepares all SQL statements at initialization time (not per-call)
- * for better performance with better-sqlite3's synchronous API.
+ * Each pattern is stored as {playbookDir}/{id}.md with YAML frontmatter.
+ * The directory is created automatically if it does not exist.
  *
- * @param db - An open better-sqlite3 Database instance
+ * @param playbookDir - Absolute path to the directory for pattern files
  * @returns A PlaybookStore implementation
  */
-export function createPlaybookStore(db: Database.Database): PlaybookStore {
-  // Prepare statements once at initialization
-  const insertStmt = db.prepare(`
-    INSERT INTO patterns (id, pattern_type, title, context_type, confidence, rule, evidence_summary, observation_count, success_count, failure_count, metadata, created_at, updated_at)
-    VALUES (@id, @pattern_type, @title, @context_type, @confidence, @rule, @evidence_summary, @observation_count, @success_count, @failure_count, @metadata, unixepoch(), unixepoch())
-  `);
+// Re-export SQLite implementation for backward compatibility (Plan 03 will rewire consumers)
+export { createPlaybookStore } from './playbook-sqlite.js';
 
-  const updateStmt = db.prepare(`
-    UPDATE patterns SET
-      pattern_type = COALESCE(@pattern_type, pattern_type),
-      title = COALESCE(@title, title),
-      context_type = COALESCE(@context_type, context_type),
-      confidence = COALESCE(@confidence, confidence),
-      rule = COALESCE(@rule, rule),
-      evidence_summary = COALESCE(@evidence_summary, evidence_summary),
-      observation_count = COALESCE(@observation_count, observation_count),
-      success_count = COALESCE(@success_count, success_count),
-      failure_count = COALESCE(@failure_count, failure_count),
-      metadata = COALESCE(@metadata, metadata),
-      updated_at = unixepoch()
-    WHERE id = @id
-  `);
+export function createMarkdownPlaybookStore(playbookDir: string): PlaybookStore {
+  // Ensure directory exists on creation
+  mkdirSync(playbookDir, { recursive: true });
 
-  const findByTypeStmt = db.prepare(`
-    SELECT * FROM patterns
-    WHERE pattern_type = ?
-    ORDER BY ${CONFIDENCE_ORDER_CASE}, observation_count DESC
-  `);
+  /** Read all .md files from playbookDir and parse into Pattern objects. */
+  function readAllPatterns(): Pattern[] {
+    if (!existsSync(playbookDir)) return [];
+    const files = readdirSync(playbookDir);
+    const patterns: Pattern[] = [];
+    for (const file of files) {
+      if (extname(file) !== '.md') continue;
+      const content = readFileSync(join(playbookDir, file), 'utf-8');
+      patterns.push(markdownToPattern(content));
+    }
+    return patterns;
+  }
 
-  const findByContextStmt = db.prepare(`
-    SELECT * FROM patterns
-    WHERE context_type = ?
-    ORDER BY ${CONFIDENCE_ORDER_CASE}, observation_count DESC
-  `);
-
-  const findByConfidenceStmt = db.prepare(`
-    SELECT * FROM patterns
-    WHERE confidence = ?
-    ORDER BY observation_count DESC
-  `);
-
-  const findByIdStmt = db.prepare(`
-    SELECT * FROM patterns WHERE id = ?
-  `);
-
-  const countStmt = db.prepare(`
-    SELECT COUNT(*) as total FROM patterns
-  `);
+  /** Serialize a pattern and write to disk. */
+  function writePattern(pattern: Pattern): void {
+    const md = patternToMarkdown(pattern);
+    writeFileSync(join(playbookDir, `${pattern.id}.md`), md, 'utf-8');
+  }
 
   return {
     insert(pattern: Pattern): void {
       const validated = PatternSchema.parse(pattern);
-      insertStmt.run({
-        id: validated.id,
-        pattern_type: validated.pattern_type,
-        title: validated.title,
-        context_type: validated.context_type,
-        confidence: validated.confidence,
-        rule: validated.rule,
-        evidence_summary: validated.evidence_summary,
-        observation_count: validated.observation_count,
-        success_count: validated.success_count,
-        failure_count: validated.failure_count,
-        metadata: JSON.stringify(validated.metadata),
-      });
+      const now = Math.floor(Date.now() / 1000);
+      const toWrite: Pattern = {
+        ...validated,
+        created_at: now,
+        updated_at: now,
+      };
+      writePattern(toWrite);
     },
 
     update(id: string, updates: PatternUpdate): void {
-      updateStmt.run({
-        id,
-        pattern_type: updates.pattern_type ?? null,
-        title: updates.title ?? null,
-        context_type: updates.context_type ?? null,
-        confidence: updates.confidence ?? null,
-        rule: updates.rule ?? null,
-        evidence_summary: updates.evidence_summary ?? null,
-        observation_count: updates.observation_count ?? null,
-        success_count: updates.success_count ?? null,
-        failure_count: updates.failure_count ?? null,
-        metadata: updates.metadata !== undefined ? JSON.stringify(updates.metadata) : null,
-      });
+      const existing = this.findById(id);
+      if (!existing) return;
+
+      const cleaned = stripUndefined(updates as Record<string, unknown>);
+      const updated: Pattern = {
+        ...existing,
+        ...cleaned,
+        id: existing.id,
+        created_at: existing.created_at,
+        updated_at: Math.floor(Date.now() / 1000),
+      };
+      writePattern(updated);
     },
 
     findByType(type: PatternType): Pattern[] {
-      const rows = findByTypeStmt.all(type) as PatternRow[];
-      return rows.map(parsePatternRow);
+      const all = readAllPatterns();
+      const filtered = all.filter((p) => p.pattern_type === type);
+      return sortPatterns(filtered);
     },
 
     findByContext(contextType: string): Pattern[] {
-      const rows = findByContextStmt.all(contextType) as PatternRow[];
-      return rows.map(parsePatternRow);
+      const all = readAllPatterns();
+      const filtered = all.filter((p) => p.context_type === contextType);
+      return sortPatterns(filtered);
     },
 
     findByConfidence(confidence: ConfidenceLevel): Pattern[] {
-      const rows = findByConfidenceStmt.all(confidence) as PatternRow[];
-      return rows.map(parsePatternRow);
+      const all = readAllPatterns();
+      const filtered = all.filter((p) => p.confidence === confidence);
+      return filtered.sort((a, b) => b.observation_count - a.observation_count);
     },
 
     findRelevant(query: PatternQuery): Pattern[] {
-      const conditions: string[] = [];
-      const params: unknown[] = [];
+      let results = readAllPatterns();
 
       if (query.patternType !== undefined) {
-        conditions.push('pattern_type = ?');
-        params.push(query.patternType);
+        results = results.filter((p) => p.pattern_type === query.patternType);
       }
-
       if (query.contextType !== undefined) {
-        conditions.push('context_type = ?');
-        params.push(query.contextType);
+        results = results.filter((p) => p.context_type === query.contextType);
       }
-
       if (query.minConfidence !== undefined) {
         const levels = confidenceLevelsAtOrAbove(query.minConfidence);
-        const placeholders = levels.map(() => '?').join(', ');
-        conditions.push(`confidence IN (${placeholders})`);
-        params.push(...levels);
+        results = results.filter((p) => levels.includes(p.confidence));
       }
 
-      const whereClause = conditions.length > 0
-        ? `WHERE ${conditions.join(' AND ')}`
-        : '';
+      results = sortPatterns(results);
 
-      const limitClause = query.limit !== undefined
-        ? `LIMIT ?`
-        : '';
       if (query.limit !== undefined) {
-        params.push(query.limit);
+        results = results.slice(0, query.limit);
       }
 
-      const sql = `
-        SELECT * FROM patterns
-        ${whereClause}
-        ORDER BY ${CONFIDENCE_ORDER_CASE}, observation_count DESC
-        ${limitClause}
-      `;
-
-      const stmt = db.prepare(sql);
-      const rows = stmt.all(...params) as PatternRow[];
-      return rows.map(parsePatternRow);
+      return results;
     },
 
     findById(id: string): Pattern | undefined {
-      const row = findByIdStmt.get(id) as PatternRow | undefined;
-      return row ? parsePatternRow(row) : undefined;
+      const filePath = join(playbookDir, `${id}.md`);
+      if (!existsSync(filePath)) return undefined;
+      const content = readFileSync(filePath, 'utf-8');
+      return markdownToPattern(content);
     },
 
     count(): number {
-      const row = countStmt.get() as { total: number };
-      return row.total;
+      if (!existsSync(playbookDir)) return 0;
+      const files = readdirSync(playbookDir);
+      return files.filter((f) => extname(f) === '.md').length;
     },
   };
 }
