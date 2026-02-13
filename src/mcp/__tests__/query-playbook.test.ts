@@ -2,53 +2,13 @@ import { describe, it, expect, beforeEach, afterEach } from 'vitest';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import Database from 'better-sqlite3';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 import { v7 as uuidv7 } from 'uuid';
-import { createPlaybookStore } from '../../storage/playbook.js';
+import { createMarkdownPlaybookStore } from '../../storage/playbook.js';
 import type { Pattern } from '../../storage/types.js';
 import { registerQueryPlaybookTool } from '../tools/query-playbook.js';
-
-/** SQL to initialize a v2 schema (mirrors a fully-migrated database). */
-const INIT_SQL = `
-  CREATE TABLE IF NOT EXISTS episodes (
-    id TEXT PRIMARY KEY,
-    session_id TEXT NOT NULL,
-    timestamp INTEGER NOT NULL,
-    event_type TEXT NOT NULL,
-    payload TEXT NOT NULL,
-    created_at INTEGER DEFAULT (unixepoch())
-  );
-  CREATE INDEX IF NOT EXISTS idx_episodes_session_id ON episodes (session_id);
-  CREATE INDEX IF NOT EXISTS idx_episodes_timestamp ON episodes (timestamp);
-  CREATE INDEX IF NOT EXISTS idx_episodes_event_type ON episodes (event_type);
-
-  CREATE TABLE IF NOT EXISTS patterns (
-    id TEXT PRIMARY KEY,
-    pattern_type TEXT NOT NULL CHECK (pattern_type IN ('pattern', 'anti_pattern')),
-    title TEXT NOT NULL,
-    context_type TEXT NOT NULL,
-    confidence TEXT NOT NULL CHECK (confidence IN ('very_high', 'high', 'medium', 'low')),
-    rule TEXT NOT NULL,
-    evidence_summary TEXT NOT NULL,
-    observation_count INTEGER NOT NULL DEFAULT 0,
-    success_count INTEGER NOT NULL DEFAULT 0,
-    failure_count INTEGER NOT NULL DEFAULT 0,
-    metadata TEXT NOT NULL DEFAULT '{}',
-    created_at INTEGER DEFAULT (unixepoch()),
-    updated_at INTEGER DEFAULT (unixepoch())
-  );
-  CREATE INDEX IF NOT EXISTS idx_patterns_type ON patterns (pattern_type);
-  CREATE INDEX IF NOT EXISTS idx_patterns_confidence ON patterns (confidence);
-  CREATE INDEX IF NOT EXISTS idx_patterns_context_type ON patterns (context_type);
-  CREATE INDEX IF NOT EXISTS idx_patterns_type_confidence ON patterns (pattern_type, confidence);
-
-  CREATE TABLE IF NOT EXISTS schema_version (
-    version INTEGER PRIMARY KEY,
-    applied_at INTEGER DEFAULT (unixepoch())
-  );
-  INSERT OR IGNORE INTO schema_version (version) VALUES (1);
-  INSERT OR IGNORE INTO schema_version (version) VALUES (2);
-`;
 
 /** Create a valid Pattern with sensible defaults, overridable per field. */
 function makePattern(overrides: Partial<Pattern> = {}): Pattern {
@@ -69,16 +29,15 @@ function makePattern(overrides: Partial<Pattern> = {}): Pattern {
 }
 
 describe('query_playbook MCP tool', () => {
-  let db: Database.Database;
+  let testDir: string;
   let client: Client;
   let server: McpServer;
 
   beforeEach(async () => {
-    // Set up in-memory DB with v2 schema and seed data
-    db = new Database(':memory:');
-    db.exec(INIT_SQL);
+    // Set up temp dir for Markdown-backed playbook store
+    testDir = mkdtempSync(join(tmpdir(), 'query-playbook-test-'));
 
-    const store = createPlaybookStore(db);
+    const store = createMarkdownPlaybookStore(testDir);
 
     // Seed test patterns with diverse types, contexts, and confidence levels
     store.insert(makePattern({
@@ -141,7 +100,7 @@ describe('query_playbook MCP tool', () => {
   afterEach(async () => {
     await client.close();
     await server.close();
-    db.close();
+    rmSync(testDir, { recursive: true, force: true });
   });
 
   it('lists query_playbook in available tools', async () => {

@@ -24,7 +24,7 @@ export function capturePostToolUse(
 ): void {
   try {
     const ownDb = db === undefined;
-    const database = db ?? createStorage({ projectRoot: input.cwd });
+    const database = db ?? createStorage({ projectRoot: input.cwd }).db;
     const store = createEpisodeStore(database);
 
     const episode: Episode = {
@@ -64,7 +64,7 @@ export function captureStop(
 ): void {
   try {
     const ownDb = db === undefined;
-    const database = db ?? createStorage({ projectRoot: input.cwd });
+    const database = db ?? createStorage({ projectRoot: input.cwd }).db;
     const store = createEpisodeStore(database);
 
     const episode: Episode = {

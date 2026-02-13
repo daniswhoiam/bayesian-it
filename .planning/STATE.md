@@ -5,14 +5,14 @@
 See: .planning/PROJECT.md (updated 2026-02-13)
 
 **Core value:** Learn what actually works in YOUR codebase from YOUR coding sessions — evidence-based patterns with explicit confidence levels.
-**Current focus:** Phase 6.1 - Markdown Playbook Migration (Plan 02 Complete)
+**Current focus:** Phase 6.1 - Markdown Playbook Migration (Plan 03 Complete)
 
 ## Current Position
 
 Phase: 6.1 of 8 (Markdown Playbook Migration)
-Plan: 2 of 3 in current phase
-Status: Plan 02 Complete — createMarkdownPlaybookStore implements all 8 PlaybookStore methods, 100 tests passing
-Last activity: 2026-02-13 — Completed Plan 02: Markdown-backed PlaybookStore, SQLite impl preserved as playbook-sqlite.ts
+Plan: 3 of 3 in current phase
+Status: Plan 03 Complete — createStorage returns {db, playbookDir}, MCP server wired to MarkdownPlaybookStore, all integration tests updated, schema v4 migration
+Last activity: 2026-02-13 — Completed Plan 03: storage wiring, MCP server, integration tests updated for Markdown backend
 
 Progress: [########            ] 38%
 
@@ -62,5 +62,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-13
-Stopped at: Phase 6.1 Plan 02 complete — Markdown PlaybookStore implemented, 100 tests passing, typecheck clean
+Stopped at: Phase 6.1 Plan 03 complete — Storage wiring, MCP server, integration tests updated for Markdown backend
 Resume file: .planning/phases/06.1-markdown-playbook-migration/

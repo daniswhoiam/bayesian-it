@@ -1,53 +1,23 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import Database from 'better-sqlite3';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
 import { v7 as uuidv7 } from 'uuid';
 import { recalculateAllConfidence } from '../index.js';
-import { createPlaybookStore } from '../../storage/playbook.js';
+import { createMarkdownPlaybookStore } from '../../storage/playbook.js';
 import type { PlaybookStore } from '../../storage/types.js';
 
-/** SQL to initialize the patterns table for integration tests. */
-const INIT_SQL = `
-  CREATE TABLE IF NOT EXISTS patterns (
-    id TEXT PRIMARY KEY,
-    pattern_type TEXT NOT NULL CHECK (pattern_type IN ('pattern', 'anti_pattern')),
-    title TEXT NOT NULL,
-    context_type TEXT NOT NULL,
-    confidence TEXT NOT NULL CHECK (confidence IN ('very_high', 'high', 'medium', 'low')),
-    rule TEXT NOT NULL,
-    evidence_summary TEXT NOT NULL,
-    observation_count INTEGER NOT NULL DEFAULT 0,
-    success_count INTEGER NOT NULL DEFAULT 0,
-    failure_count INTEGER NOT NULL DEFAULT 0,
-    metadata TEXT NOT NULL DEFAULT '{}',
-    created_at INTEGER DEFAULT (unixepoch()),
-    updated_at INTEGER DEFAULT (unixepoch())
-  );
-  CREATE INDEX IF NOT EXISTS idx_patterns_type ON patterns (pattern_type);
-  CREATE INDEX IF NOT EXISTS idx_patterns_confidence ON patterns (confidence);
-  CREATE INDEX IF NOT EXISTS idx_patterns_context_type ON patterns (context_type);
-  CREATE INDEX IF NOT EXISTS idx_patterns_type_confidence ON patterns (pattern_type, confidence);
-
-  CREATE TABLE IF NOT EXISTS schema_version (
-    version INTEGER PRIMARY KEY,
-    applied_at INTEGER DEFAULT (unixepoch())
-  );
-  INSERT OR IGNORE INTO schema_version (version) VALUES (1);
-  INSERT OR IGNORE INTO schema_version (version) VALUES (2);
-  INSERT OR IGNORE INTO schema_version (version) VALUES (3);
-`;
-
 describe('recalculateAllConfidence integration', () => {
-  let db: Database.Database;
+  let testDir: string;
   let store: PlaybookStore;
 
   beforeEach(() => {
-    db = new Database(':memory:');
-    db.exec(INIT_SQL);
-    store = createPlaybookStore(db);
+    testDir = mkdtempSync(join(tmpdir(), 'confidence-test-'));
+    store = createMarkdownPlaybookStore(testDir);
   });
 
   afterEach(() => {
-    db.close();
+    rmSync(testDir, { recursive: true, force: true });
   });
 
   it('updates stale patterns to correct confidence levels', () => {

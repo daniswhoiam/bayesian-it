@@ -16,8 +16,11 @@ export const STORAGE_DIR = '.bayesian';
 /** SQLite database filename for episode storage. */
 export const DB_FILE = 'episodes.db';
 
+/** Directory name for playbook pattern files within the storage directory. */
+export const PLAYBOOK_DIR = 'playbook';
+
 /** Current schema version. */
-const SCHEMA_VERSION = 3;
+const SCHEMA_VERSION = 4;
 
 /**
  * Initialize the database schema.
@@ -44,27 +47,6 @@ function initSchema(db: Database.Database): void {
 
     CREATE INDEX IF NOT EXISTS idx_episodes_event_type
       ON episodes (event_type);
-
-    CREATE TABLE IF NOT EXISTS patterns (
-      id TEXT PRIMARY KEY,
-      pattern_type TEXT NOT NULL CHECK(pattern_type IN ('pattern', 'anti_pattern')),
-      title TEXT NOT NULL,
-      context_type TEXT NOT NULL,
-      confidence TEXT NOT NULL CHECK(confidence IN ('very_high', 'high', 'medium', 'low')),
-      rule TEXT NOT NULL,
-      evidence_summary TEXT NOT NULL,
-      observation_count INTEGER NOT NULL DEFAULT 0,
-      success_count INTEGER NOT NULL DEFAULT 0,
-      failure_count INTEGER NOT NULL DEFAULT 0,
-      metadata TEXT NOT NULL DEFAULT '{}',
-      created_at INTEGER DEFAULT (unixepoch()),
-      updated_at INTEGER DEFAULT (unixepoch())
-    );
-
-    CREATE INDEX IF NOT EXISTS idx_patterns_type ON patterns (pattern_type);
-    CREATE INDEX IF NOT EXISTS idx_patterns_confidence ON patterns (confidence);
-    CREATE INDEX IF NOT EXISTS idx_patterns_context_type ON patterns (context_type);
-    CREATE INDEX IF NOT EXISTS idx_patterns_type_confidence ON patterns (pattern_type, confidence);
 
     CREATE TABLE IF NOT EXISTS scribe_runs (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -152,6 +134,12 @@ function migrateSchema(db: Database.Database): void {
     `);
     db.prepare('INSERT INTO schema_version (version) VALUES (?)').run(3);
   }
+
+  if (currentVersion < 4) {
+    // Patterns table no longer used (data in Markdown files).
+    // Table retained in existing DBs for safety; not created in new DBs.
+    db.prepare('INSERT INTO schema_version (version) VALUES (?)').run(4);
+  }
 }
 
 /**
@@ -179,17 +167,21 @@ function ensureGitignore(projectRoot: string): void {
  * Create and initialize a SQLite database for episode storage.
  *
  * @param config - Storage configuration with project root and options
- * @returns An open better-sqlite3 Database instance with schema initialized
+ * @returns Object with open database and playbook directory path
  */
-export function createStorage(config: StorageConfig): Database.Database {
+export function createStorage(config: StorageConfig): { db: Database.Database; playbookDir: string } {
   const dbDir = join(config.projectRoot, STORAGE_DIR);
   const dbPath = join(dbDir, DB_FILE);
+  const playbookDir = join(dbDir, PLAYBOOK_DIR);
 
   if (!config.readonly) {
     // Ensure .bayesian/ directory exists
     if (!existsSync(dbDir)) {
       mkdirSync(dbDir, { recursive: true });
     }
+
+    // Ensure playbook directory exists
+    mkdirSync(playbookDir, { recursive: true });
 
     // Ensure .bayesian/ is in .gitignore
     ensureGitignore(config.projectRoot);
@@ -207,12 +199,13 @@ export function createStorage(config: StorageConfig): Database.Database {
     migrateSchema(db);
   }
 
-  return db;
+  return { db, playbookDir };
 }
 
 // Re-exports
 export { createEpisodeStore } from './episodes.js';
-export { createPlaybookStore } from './playbook.js';
+export { createMarkdownPlaybookStore } from './playbook.js';
+export { createPlaybookStore } from './playbook-sqlite.js';
 export type {
   Episode,
   EpisodeContext,
