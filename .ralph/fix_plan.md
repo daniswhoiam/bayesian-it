@@ -1,2 +1,2 @@
-- [x] Task 1: Create hook entry point script
-- [x] Task 2: Create plugin hooks.json configuration
+- [x] Task 1: Add Pattern types and Zod schemas
+- [x] Task 2: Implement PlaybookStore with TDD (RED-GREEN-REFACTOR)
