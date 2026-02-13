@@ -48,6 +48,9 @@ export interface SummarizedEpisode {
   timestamp: number;
 }
 
+/** Causation label assigned by counterfactual reasoning analysis. */
+export type CausationLabel = 'causal' | 'likely_causal' | 'correlational' | 'spurious';
+
 /** A pattern extracted by the LLM from episode analysis. */
 export interface ExtractedPattern {
   /** Whether this is a positive pattern or an anti-pattern. */
@@ -66,6 +69,10 @@ export interface ExtractedPattern {
   success_count: number;
   /** Number of failed outcomes observed. */
   failure_count: number;
+  /** Causation label from counterfactual reasoning analysis. */
+  causation_label: CausationLabel;
+  /** LLM's counterfactual reasoning explanation. */
+  counterfactual_reasoning: string;
 }
 
 /** Summary result of a Scribe analysis run. */
@@ -80,6 +87,8 @@ export interface AnalysisResult {
   episodesProcessed: number;
   /** Total completed sessions analyzed in this run. */
   sessionsAnalyzed: number;
+  /** Number of patterns filtered as spurious by counterfactual reasoning. */
+  spuriousFiltered: number;
 }
 
 /** A record of a Scribe analysis run, maps to the scribe_runs table. */
