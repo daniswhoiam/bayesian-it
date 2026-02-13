@@ -1,1 +1,2 @@
-- [x] Task 1: Add schema migration and PlaybookStore integration to index.ts
+- [x] Task 1: Create MCP server entry point with graceful DB handling
+- [x] Task 2: Update .mcp.json and verify end-to-end server registration

@@ -5,16 +5,16 @@
 See: .planning/PROJECT.md (updated 2026-02-13)
 
 **Core value:** Learn what actually works in YOUR codebase from YOUR coding sessions — evidence-based patterns with explicit confidence levels.
-**Current focus:** Phase 3 - Playbook Structure (In Progress)
+**Current focus:** Phase 4 - MCP Server (Plan 02 Complete)
 
 ## Current Position
 
-Phase: 3 of 8 (Playbook Structure)
+Phase: 4 of 8 (MCP Server)
 Plan: 2 of 2 in current phase
-Status: Plan 02 Complete — schema migration v1→v2 and PlaybookStore barrel exports
-Last activity: 2026-02-13 — Added migrateSchema, patterns table DDL, re-exports for createPlaybookStore/Pattern types/schemas
+Status: Plan 02 Complete — MCP server entry point and .mcp.json registration
+Last activity: 2026-02-13 — Created src/mcp/index.ts with stdio transport, graceful DB handling, no-op store for missing DB; registered bayesian-playbook in .mcp.json
 
-Progress: [###                 ] 18%
+Progress: [####                ] 25%
 
 ## Performance Metrics
 
@@ -58,5 +58,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-13
-Stopped at: Phase 3 Plan 02 complete — schema migration v1→v2, patterns table DDL in initSchema, migrateSchema function, re-exports for createPlaybookStore/Pattern types/schemas
-Resume file: .planning/phases/phase-3/
+Stopped at: Phase 4 Plan 02 complete — MCP server entry point with stdio transport, graceful missing-DB handling via no-op store, .mcp.json registration alongside context7
+Resume file: .planning/phases/phase-4/
