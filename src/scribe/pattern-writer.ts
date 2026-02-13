@@ -8,6 +8,7 @@
  */
 
 import { v7 as uuidv7 } from 'uuid';
+import { computeConfidence } from '../confidence/index.js';
 import type { Pattern, PlaybookStore } from '../storage/types.js';
 import type { ExtractedPattern, AnalysisResult } from './types.js';
 
@@ -36,7 +37,7 @@ function findSimilarPattern(
  * 1. Filters out patterns with observation_count below minObservationCount
  * 2. Checks for existing pattern with same title + context_type
  * 3. If match: merges observation/success/failure counts and updates evidence
- * 4. If no match: inserts new pattern with confidence='low'
+ * 4. If no match: inserts new pattern with computed confidence
  *
  * @param extracted - Patterns extracted by the LLM
  * @param store - PlaybookStore for reading/writing patterns
@@ -65,23 +66,36 @@ export function writePatterns(
     const similar = findSimilarPattern(existingPatterns, candidate);
 
     if (similar) {
-      // Update existing pattern: merge counts and update evidence
+      // Update existing pattern: merge counts and recompute confidence
+      const mergedObservations = similar.observation_count + candidate.observation_count;
+      const mergedSuccesses = similar.success_count + candidate.success_count;
+      const mergedFailures = similar.failure_count + candidate.failure_count;
       store.update(similar.id, {
-        observation_count:
-          similar.observation_count + candidate.observation_count,
-        success_count: similar.success_count + candidate.success_count,
-        failure_count: similar.failure_count + candidate.failure_count,
+        observation_count: mergedObservations,
+        success_count: mergedSuccesses,
+        failure_count: mergedFailures,
         evidence_summary: candidate.evidence_summary,
+        confidence: computeConfidence({
+          pattern_type: similar.pattern_type,
+          observation_count: mergedObservations,
+          success_count: mergedSuccesses,
+          failure_count: mergedFailures,
+        }),
       });
       patternsUpdated++;
     } else {
-      // Insert new pattern with confidence='low' (Phase 6 computes proper confidence)
+      // Insert new pattern with evidence-based confidence
       store.insert({
         id: uuidv7(),
         pattern_type: candidate.pattern_type,
         title: candidate.title,
         context_type: candidate.context_type,
-        confidence: 'low',
+        confidence: computeConfidence({
+          pattern_type: candidate.pattern_type,
+          observation_count: candidate.observation_count,
+          success_count: candidate.success_count,
+          failure_count: candidate.failure_count,
+        }),
         rule: candidate.rule,
         evidence_summary: candidate.evidence_summary,
         observation_count: candidate.observation_count,
