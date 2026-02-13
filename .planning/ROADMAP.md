@@ -115,6 +115,24 @@ Plans:
 - [ ] 06-01-PLAN.md — Confidence module TDD (Wilson score, thresholds, computeConfidence, types)
 - [ ] 06-02-PLAN.md — Integration into pattern-writer pipeline and recalculateAll utility
 
+### Phase 06.1: Markdown Playbook Migration (INSERTED)
+
+**Goal:** Replace SQLite-backed PlaybookStore with Markdown file-backed implementation while preserving the PlaybookStore interface contract
+**Depends on:** Phase 6
+**Requirements:** PLAY-01
+**Success Criteria** (what must be TRUE):
+  1. Patterns are stored as individual Markdown files with YAML frontmatter in .bayesian/playbook/
+  2. PlaybookStore interface (8 methods) works identically with the new backend
+  3. All existing consumers (pattern-writer, confidence, MCP tools, scribe) work without modification
+  4. SQLite patterns table is no longer created for new databases (existing tables retained)
+  5. Full test suite passes with zero regressions
+**Plans:** 3 plans
+
+Plans:
+- [ ] 06.1-01-PLAN.md — Markdown serialization TDD (gray-matter, patternToMarkdown/markdownToPattern)
+- [ ] 06.1-02-PLAN.md — createMarkdownPlaybookStore TDD (full PlaybookStore implementation, file-backed)
+- [ ] 06.1-03-PLAN.md — Wiring (createStorage return type, MCP server, integration tests, schema v4)
+
 ### Phase 7: Counterfactual Reasoning
 **Goal**: Scribe distinguishes causation from correlation in pattern extraction
 **Depends on**: Phase 5
