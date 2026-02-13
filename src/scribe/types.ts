@@ -70,9 +70,9 @@ export interface ExtractedPattern {
   /** Number of failed outcomes observed. */
   failure_count: number;
   /** Causation label from counterfactual reasoning analysis. */
-  causation_label: CausationLabel;
+  causation_label?: CausationLabel;
   /** LLM's counterfactual reasoning explanation. */
-  counterfactual_reasoning: string;
+  counterfactual_reasoning?: string;
 }
 
 /** Summary result of a Scribe analysis run. */

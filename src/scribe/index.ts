@@ -147,6 +147,7 @@ export async function analyzeEpisodes(
         patternsUpdated: 0,
         episodesProcessed: 0,
         sessionsAnalyzed: 0,
+        spuriousFiltered: 0,
       };
     }
 
