@@ -1,2 +1,2 @@
-- [ ] Task 1: Install @anthropic-ai/sdk and implement analyzeEpisodes entry point
-- [ ] Task 2: MCP tool registration and server update
+- [x] Task 1: Install @anthropic-ai/sdk and implement analyzeEpisodes entry point
+- [x] Task 2: MCP tool registration and server update
