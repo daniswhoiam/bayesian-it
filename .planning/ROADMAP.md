@@ -77,10 +77,11 @@ Plans:
   3. Claude can retrieve patterns at session start
   4. Claude can request patterns relevant to current context
   5. Patterns returned include confidence information
-**Plans**: TBD
+**Plans**: 2 plans
 
 Plans:
-- [ ] 04-01: TBD
+- [ ] 04-01-PLAN.md — query_playbook MCP tool TDD implementation (tool registration, InMemoryTransport tests)
+- [ ] 04-02-PLAN.md — MCP server entry point and .mcp.json registration (stdio transport, graceful DB handling)
 
 ### Phase 5: Scribe Analysis
 **Goal**: System extracts patterns and anti-patterns from accumulated episodes
@@ -148,7 +149,7 @@ Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8
 | 1. Foundation & Storage | 1/1 | ✓ Complete | 2026-02-13 |
 | 2. Episode Capture | 0/2 | Planned | - |
 | 3. Playbook Structure | 0/2 | Planned | - |
-| 4. MCP Server | 0/TBD | Not started | - |
+| 4. MCP Server | 0/2 | Planned | - |
 | 5. Scribe Analysis | 0/TBD | Not started | - |
 | 6. Confidence System | 0/TBD | Not started | - |
 | 7. Counterfactual Reasoning | 0/TBD | Not started | - |
