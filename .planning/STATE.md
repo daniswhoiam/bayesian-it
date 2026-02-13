@@ -5,14 +5,14 @@
 See: .planning/PROJECT.md (updated 2026-02-13)
 
 **Core value:** Learn what actually works in YOUR codebase from YOUR coding sessions — evidence-based patterns with explicit confidence levels.
-**Current focus:** Phase 8 - Cold Start Mitigation (Plan 01 Complete)
+**Current focus:** Phase 8 - Cold Start Mitigation (Plans 01 & 02 Complete)
 
 ## Current Position
 
 Phase: 8 of 8 (Cold Start Mitigation)
-Plan: 1 of 3 in current phase (Plan 01 complete)
-Status: Plan 01 complete — Seed catalog (12 patterns) and seeding mechanism (seedPlaybook/needsSeeding) implemented with TDD.
-Last activity: 2026-02-13 — Plan 01 implemented in worktree
+Plan: 2 of 3 in current phase (Plans 01 & 02 complete)
+Status: Plans 01 & 02 complete — Seed catalog with 12 patterns and seeding mechanism implemented. Source provenance tagging added to pattern-writer.
+Last activity: 2026-02-13 — Plans 01 & 02 merged
 
 Progress: [##################  ] 90%
 
@@ -62,5 +62,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-13
-Stopped at: Phase 8 Plan 01 complete — seed catalog and seeding logic implemented with 19 passing tests.
-Resume file: .planning/phases/08-cold-start-mitigation/08-01-SUMMARY.md
+Stopped at: Phase 8 Plans 01 & 02 merged — seed catalog, seeding logic, and source provenance tagging complete.
+Resume file: .planning/phases/08-cold-start-mitigation/08-02-SUMMARY.md

@@ -208,6 +208,75 @@ describe('writePatterns', () => {
     expect(result.antiPatternsExtracted).toBe(1);
   });
 
+  it('new patterns are tagged with source: learned', () => {
+    const store = createMockStore();
+    const extracted = [makeExtracted({ observation_count: 3 })];
+
+    writePatterns(extracted, store, {});
+
+    expect(store.insert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        metadata: expect.objectContaining({
+          source: 'learned',
+        }),
+      })
+    );
+  });
+
+  it('updated patterns preserve original source metadata', () => {
+    const existing = makeExistingPattern({
+      title: 'run tests after edits',
+      context_type: 'testing',
+      metadata: { source: 'pre-seeded' },
+    });
+    const store = createMockStore([existing]);
+    const extracted = [
+      makeExtracted({
+        title: 'Run Tests After Edits',
+        context_type: 'testing',
+        observation_count: 2,
+      }),
+    ];
+
+    writePatterns(extracted, store, {});
+
+    expect(store.update).toHaveBeenCalledWith(
+      existing.id,
+      expect.objectContaining({
+        metadata: expect.objectContaining({
+          source: 'pre-seeded',
+        }),
+      })
+    );
+  });
+
+  it('patterns without source tag default to learned on update', () => {
+    const existing = makeExistingPattern({
+      title: 'run tests after edits',
+      context_type: 'testing',
+      metadata: {},
+    });
+    const store = createMockStore([existing]);
+    const extracted = [
+      makeExtracted({
+        title: 'Run Tests After Edits',
+        context_type: 'testing',
+        observation_count: 2,
+      }),
+    ];
+
+    writePatterns(extracted, store, {});
+
+    expect(store.update).toHaveBeenCalledWith(
+      existing.id,
+      expect.objectContaining({
+        metadata: expect.objectContaining({
+          source: 'learned',
+        }),
+      })
+    );
+  });
+
   it('filters out patterns with causation_label spurious', () => {
     const store = createMockStore();
     const extracted = [

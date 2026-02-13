@@ -111,6 +111,7 @@ export function writePatterns(
         metadata: {
           ...similar.metadata,
           ...buildCausationMetadata(candidate),
+          source: similar.metadata?.source ?? 'learned',
         },
       });
       patternsUpdated++;
@@ -132,7 +133,10 @@ export function writePatterns(
         observation_count: candidate.observation_count,
         success_count: candidate.success_count,
         failure_count: candidate.failure_count,
-        metadata: buildCausationMetadata(candidate),
+        metadata: {
+          ...buildCausationMetadata(candidate),
+          source: 'learned',
+        },
       });
 
       if (candidate.pattern_type === 'pattern') {

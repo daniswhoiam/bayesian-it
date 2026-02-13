@@ -1,1 +1,2 @@
 - [x] Task 1: Seed catalog and seeding logic with TDD
+- [x] Task 2: Add source provenance tagging to pattern-writer
