@@ -1,4 +1,2 @@
-- [x] Task 1: RED — Add failing tests for causation types, spurious filtering, and metadata propagation
-- [x] Task 2: GREEN + REFACTOR — Implement shouldFilterPattern and extend writePatterns
-- [x] Task 1: Augment Scribe system prompt and extend LLM output schemas
-- [x] Task 2: Extend MCP query_playbook tool with causation filtering
+- [x] Task 1: Add learning status and source field to query_playbook
+- [x] Task 2: Integrate seedPlaybook into MCP server startup

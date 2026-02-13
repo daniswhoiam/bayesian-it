@@ -5,14 +5,14 @@
 See: .planning/PROJECT.md (updated 2026-02-13)
 
 **Core value:** Learn what actually works in YOUR codebase from YOUR coding sessions — evidence-based patterns with explicit confidence levels.
-**Current focus:** Phase 7 - Counterfactual Reasoning (Complete)
+**Current focus:** Phase 8 - Cold Start Mitigation (Plan 03 complete)
 
 ## Current Position
 
-Phase: 7 of 8 (Counterfactual Reasoning)
-Plan: 2 of 2 in current phase (all plans complete)
-Status: Phase 7 complete — Causation labeling, spurious filtering, counterfactual prompts, schema extensions, and MCP causation filter all implemented.
-Last activity: 2026-02-13 — Both plans merged into master
+Phase: 8 of 8 (Cold Start Mitigation)
+Plan: 3 of 3 in current phase (Plan 03 complete)
+Status: Plan 03 complete — learning_status and source provenance added to query_playbook, seedPlaybook integrated into MCP server startup.
+Last activity: 2026-02-13 — Plan 03 tasks complete
 
 Progress: [##################  ] 90%
 
@@ -62,5 +62,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-13
-Stopped at: Phase 7 complete — both plans merged, counterfactual reasoning fully implemented.
-Resume file: .planning/phases/07-counterfactual-reasoning/07-02-SUMMARY.md
+Stopped at: Phase 8 Plan 03 complete — learning_status, source provenance, and seedPlaybook integration done.
+Resume file: .planning/phases/08-cold-start-mitigation/08-03-SUMMARY.md
