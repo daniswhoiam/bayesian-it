@@ -2,17 +2,19 @@
 /**
  * MCP server entry point for bayesian-playbook.
  *
- * Exposes the query_playbook tool via stdio transport.
- * Opens the database in read-only mode; handles missing DB gracefully.
+ * Exposes query_playbook and analyze_episodes tools via stdio transport.
+ * Opens the database in read-write mode; handles missing DB gracefully.
  */
 
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
+import type Database from 'better-sqlite3';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { registerQueryPlaybookTool } from './tools/query-playbook.js';
-import { createStorage, createPlaybookStore, STORAGE_DIR, DB_FILE } from '../storage/index.js';
-import type { PlaybookStore } from '../storage/types.js';
+import { registerAnalyzeEpisodesTool } from './tools/analyze-episodes.js';
+import { createStorage, createPlaybookStore, createEpisodeStore, STORAGE_DIR, DB_FILE } from '../storage/index.js';
+import type { EpisodeStore, PlaybookStore } from '../storage/types.js';
 
 const server = new McpServer({
   name: 'bayesian-playbook',
@@ -22,14 +24,17 @@ const server = new McpServer({
 const projectRoot = process.cwd();
 const dbPath = join(projectRoot, STORAGE_DIR, DB_FILE);
 
-let store: PlaybookStore;
+let playbookStore: PlaybookStore;
+let episodeStore: EpisodeStore;
+let db: Database.Database | null = null;
 
 if (existsSync(dbPath)) {
-  const db = createStorage({ projectRoot, readonly: true });
-  store = createPlaybookStore(db);
+  db = createStorage({ projectRoot, readonly: false });
+  playbookStore = createPlaybookStore(db);
+  episodeStore = createEpisodeStore(db);
 } else {
-  // No-op store for first run before any episodes exist
-  store = {
+  // No-op stores for first run before any episodes exist
+  playbookStore = {
     insert() { /* no-op */ },
     update() { /* no-op */ },
     findByType: () => [],
@@ -39,9 +44,17 @@ if (existsSync(dbPath)) {
     findById: () => undefined,
     count: () => 0,
   };
+  episodeStore = {
+    insert() { /* no-op */ },
+    findBySession: () => [],
+    findByTimeRange: () => [],
+    findRecent: () => [],
+    count: () => 0,
+  };
 }
 
-registerQueryPlaybookTool(server, store);
+registerQueryPlaybookTool(server, playbookStore);
+registerAnalyzeEpisodesTool(server, episodeStore, playbookStore, db);
 
 async function main(): Promise<void> {
   const transport = new StdioServerTransport();
