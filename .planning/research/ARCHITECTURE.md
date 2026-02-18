@@ -1,451 +1,567 @@
-# Architecture Research
+# Architecture Research: v1.1 Plugin Distribution & UX
 
-**Domain:** Claude Code plugin with Bayesian learning system
-**Researched:** 2026-02-13
-**Confidence:** MEDIUM (based on official docs for Claude Code/MCP, LOW for learning system patterns)
+**Domain:** Claude Code plugin distribution, slash commands, auto-behaviors
+**Researched:** 2026-02-18
+**Confidence:** HIGH (based on actual GSD plugin analysis, Claude Code official docs, existing v1.0 codebase review)
 
 ## System Overview
 
+v1.1 adds three architectural layers on top of the existing v1.0 engine: a user interaction layer (slash commands), an auto-behavior layer (CLAUDE.md directives), and a distribution layer (npm installer). The v1.0 engine (hooks, MCP, storage, scribe, confidence, seeds) remains unchanged.
+
 ```
-+-------------------------------------------------------------------------+
-|                        Claude Code Host                                  |
-|  (manages hooks, MCP connections, session lifecycle)                    |
-+-------------------------------------------------------------------------+
-         |                    |                    |
-         | hooks              | MCP                | plugin loader
-         v                    v                    v
-+------------------+  +------------------+  +------------------+
-|   Hook System    |  |   MCP Server     |  |  Plugin Config   |
-| (episode capture)|  |(playbook queries)|  | (.claude-plugin) |
-+------------------+  +------------------+  +------------------+
-         |                    |
-         | writes             | reads
-         v                    v
-+-------------------------------------------------------------------------+
-|                        Storage Layer                                     |
-|  +------------------+  +------------------+  +------------------+        |
-|  |    Episodes      |  |    Playbook      |  |   Session Log    |       |
-|  |   (raw events)   |  | (patterns/rules) |  |  (transcript)    |       |
-|  +------------------+  +------------------+  +------------------+        |
-+-------------------------------------------------------------------------+
-         ^                    ^
-         | reads              | writes
-         |                    |
-+-------------------------------------------------------------------------+
-|                        Scribe Process                                    |
-|  (pattern analysis, playbook generation, background processing)         |
-+-------------------------------------------------------------------------+
-         ^
-         |
-+------------------+
-| Workflow Adapter |
-| (GSD, custom)    |
-+------------------+
+┌─────────────────────────────────────────────────────────────────────┐
+│                     Distribution Layer (NEW)                         │
+│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐               │
+│  │  npm package  │  │  bin/install  │  │   VERSION    │              │
+│  │  (bayesian-it)│  │   .js/.cjs   │  │   tracking   │              │
+│  └──────┬───────┘  └──────┬───────┘  └──────────────┘               │
+│         │  npx             │  copies files to .claude/               │
+├─────────┴──────────────────┴────────────────────────────────────────┤
+│                     User Interaction Layer (NEW)                     │
+│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐               │
+│  │  /bayesian:* │  │  CLAUDE.md   │  │  hooks.json  │               │
+│  │  slash cmds  │  │  auto-behav  │  │  (merged)    │               │
+│  └──────┬───────┘  └──────┬───────┘  └──────┬───────┘               │
+│         │ invokes          │ injects          │ registers             │
+├─────────┴──────────────────┴──────────────────┴─────────────────────┤
+│                     v1.0 Engine (EXISTING - unchanged)               │
+│  ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐ ┌──────────┐  │
+│  │  Hooks   │ │   MCP    │ │  Scribe  │ │Confidence│ │  Seeds   │  │
+│  │ (capture)│ │ (server) │ │(analysis)│ │ (Wilson) │ │(cold-st) │  │
+│  └────┬─────┘ └────┬─────┘ └────┬─────┘ └────┬─────┘ └──────────┘  │
+│       │             │            │             │                     │
+├───────┴─────────────┴────────────┴─────────────┴────────────────────┤
+│                     Storage Layer (EXISTING)                         │
+│  ┌─────────────────┐  ┌─────────────────────┐                       │
+│  │  .bayesian/     │  │  .bayesian/playbook/ │                      │
+│  │  episodes.db    │  │  {id}.md files       │                      │
+│  └─────────────────┘  └─────────────────────┘                       │
+└─────────────────────────────────────────────────────────────────────┘
 ```
 
-## Component Responsibilities
+## New vs Modified Components
 
-| Component | Responsibility | Typical Implementation |
-|-----------|----------------|------------------------|
-| **Hook System** | Captures Claude Code events (tool use, prompts, stops) and writes episode data | Shell scripts or Node.js via `hooks/hooks.json`, receives JSON stdin |
-| **MCP Server** | Exposes playbook data to Claude via tools/resources, handles queries | TypeScript with `@modelcontextprotocol/server`, stdio transport |
-| **Storage Layer** | Persists episodes (append-only) and playbook (versioned JSON) | File-based JSON per project in `.bayesian/` directory |
-| **Scribe Process** | Analyzes episodes, extracts patterns, updates playbook | Background Node.js process, triggered by hooks or scheduled |
-| **Workflow Adapter** | Translates workflow-specific events into standard episode format | TypeScript interfaces, plugin-specific implementations |
-| **Plugin Config** | Defines plugin metadata, hook registration, MCP server config | `.claude-plugin/plugin.json`, `.mcp.json`, `hooks/hooks.json` |
+### New Components
+
+| Component | Purpose | Location | Depends On |
+|-----------|---------|----------|------------|
+| **Slash Commands** | User-invokable workflows (5 commands) | `.claude/commands/bayesian/` | MCP tools (existing) |
+| **CLAUDE.md Fragment** | Auto-behaviors injected at session start | Project root `CLAUDE.md` section | MCP tools (existing) |
+| **Installer Script** | `npx bayesian-it` copies files to target | `bin/install.js` in npm package | Nothing (standalone) |
+| **CLI Entry Point** | npm `bin` field routes `npx bayesian-it` | `bin/bayesian-it.cjs` | Installer |
+| **Bundled Hook Script** | Pre-compiled hook for distribution | `dist/hooks/capture-episode.cjs` | Existing hook logic |
+| **Bundled MCP Entry** | Pre-compiled MCP server for distribution | `dist/mcp/index.cjs` | Existing MCP logic |
+
+### Modified Components (Build/Config Only)
+
+| Component | Change | Rationale |
+|-----------|--------|-----------|
+| **package.json** | Add `bin` field, `files` field, build scripts | npm distribution |
+| **tsconfig.json** | May need separate config for CJS bundle | Hooks/MCP need to run as standalone |
+| **.mcp.json** | Template version for installer | Installer writes project-specific .mcp.json |
+| **hooks.json** | Template version for installer | Installer writes project-specific hooks |
+
+### Unchanged Components
+
+Everything in `src/` remains unchanged. The slash commands and CLAUDE.md layer interact only through existing MCP tools (`query_playbook`, `analyze_episodes`) -- they do not import source code directly.
 
 ## Recommended Project Structure
 
+### Source Repository (Development)
+
 ```
 bayesian-it/
-+-- .claude-plugin/
-|   +-- plugin.json           # Plugin metadata (name, version, description)
-+-- hooks/
-|   +-- hooks.json            # Hook event registrations
-|   +-- capture-episode.cjs   # Episode capture script (PostToolUse, Stop)
-|   +-- session-init.cjs      # Session initialization hook
-+-- mcp-server/
-|   +-- index.ts              # MCP server entry point
-|   +-- tools/                # MCP tool implementations
-|   |   +-- query-playbook.ts # Query patterns from playbook
-|   |   +-- get-context.ts    # Get relevant context for current task
-|   +-- resources/            # MCP resource implementations
-|   |   +-- playbook.ts       # Expose playbook as resource
-+-- scribe/
-|   +-- index.ts              # Scribe process entry point
-|   +-- analyzers/            # Pattern analysis implementations
-|   |   +-- episode-parser.ts # Parse raw episodes
-|   |   +-- pattern-extractor.ts # Extract patterns from episodes
-|   |   +-- playbook-updater.ts  # Update playbook with new patterns
-|   +-- types/                # Shared type definitions
-+-- adapters/
-|   +-- interface.ts          # Workflow adapter interface
-|   +-- gsd-adapter.ts        # GSD workflow adapter
-|   +-- base-adapter.ts       # Default adapter (no workflow)
-+-- storage/
-|   +-- index.ts              # Storage abstraction
-|   +-- file-store.ts         # File-based JSON storage
-|   +-- types.ts              # Episode, Playbook, Pattern types
-+-- scripts/
-|   +-- install.js            # Post-install setup
-|   +-- build.js              # Build script
-+-- package.json
-+-- tsconfig.json
-+-- README.md
+├── src/                           # EXISTING - v1.0 engine (unchanged)
+│   ├── confidence/                # Wilson score confidence
+│   ├── hooks/                     # Episode capture logic
+│   │   ├── episode-capture.ts
+│   │   └── types.ts
+│   ├── mcp/                       # MCP server + tools
+│   │   ├── index.ts
+│   │   └── tools/
+│   ├── scribe/                    # Pattern extraction engine
+│   ├── seeds/                     # Pre-seeded catalog
+│   └── storage/                   # SQLite + Markdown stores
+├── commands/                      # NEW - slash command definitions
+│   └── bayesian/                  # Namespace under /bayesian:*
+│       ├── status.md              # /bayesian:status
+│       ├── analyze.md             # /bayesian:analyze
+│       ├── query.md               # /bayesian:query
+│       ├── review.md              # /bayesian:review
+│       └── explain.md             # /bayesian:explain
+├── templates/                     # NEW - files the installer copies
+│   ├── CLAUDE.md.fragment         # CLAUDE.md section to inject/append
+│   ├── hooks.json                 # Hook registration template
+│   └── mcp.json                   # MCP server registration template
+├── bin/                           # NEW - distribution entry points
+│   ├── bayesian-it.cjs            # npx entry: parses --global/--local
+│   └── install.js                 # Core installer logic
+├── hooks/                         # EXISTING - hook entry point
+│   ├── capture-episode.ts
+│   └── hooks.json
+├── dist/                          # Build output (gitignored)
+├── package.json
+├── tsconfig.json
+└── tsconfig.build.json            # NEW - separate config for CJS bundle
+```
+
+### Installed Structure (User's Project)
+
+After `npx bayesian-it --local`:
+
+```
+target-project/
+├── .claude/
+│   ├── commands/
+│   │   └── bayesian/              # Slash commands (copied)
+│   │       ├── status.md
+│   │       ├── analyze.md
+│   │       ├── query.md
+│   │       ├── review.md
+│   │       └── explain.md
+│   └── bayesian-it/               # Plugin core (copied)
+│       ├── hooks/
+│       │   └── capture-episode.cjs  # Compiled hook script
+│       ├── mcp/
+│       │   └── index.cjs           # Compiled MCP server entry
+│       ├── node_modules/           # Bundled dependencies (or installed)
+│       └── VERSION                 # Version tracking for updates
+├── .mcp.json                      # MCP server registration (merged/created)
+├── CLAUDE.md                      # Auto-behavior section appended
+└── .bayesian/                     # Runtime data (created on first use)
+    ├── episodes.db
+    └── playbook/
+        └── *.md
+```
+
+After `npx bayesian-it --global`:
+
+```
+~/.claude/
+├── commands/
+│   └── bayesian/                  # Slash commands (global scope)
+│       ├── status.md
+│       ├── analyze.md
+│       ├── query.md
+│       ├── review.md
+│       └── explain.md
+├── bayesian-it/                   # Plugin core (global)
+│   ├── hooks/
+│   │   └── capture-episode.cjs
+│   ├── mcp/
+│   │   └── index.cjs
+│   ├── node_modules/
+│   └── VERSION
+├── hooks.json                     # Hook registration (merged)
+└── settings.json                  # MCP server entry (merged)
 ```
 
 ### Structure Rationale
 
-- **hooks/:** Separate from MCP server because hooks run as standalone processes invoked by Claude Code. Uses `.cjs` for Node.js compatibility without build step.
-- **mcp-server/:** Standard MCP server structure with tools and resources separated. Tools for actions, resources for data exposure.
-- **scribe/:** Background processing is decoupled from real-time hook execution to avoid blocking Claude. Analyzers are modular for extensibility.
-- **adapters/:** Workflow-specific logic isolated behind interface. GSD adapter is first-class, but system works without any workflow.
-- **storage/:** Abstraction layer allows future migration from file-based to SQLite or other backends.
+- **`commands/bayesian/`:** Namespaced under `bayesian/` so slash commands appear as `/bayesian:status`, avoiding collisions with other plugins (e.g., GSD uses `/gsd:*`).
+- **`.claude/bayesian-it/`:** Self-contained plugin directory mirrors GSD's `.claude/get-shit-done/` pattern. Contains compiled code and dependencies so the plugin works without requiring the user to run `npm install` in their project.
+- **Templates vs Compiled:** Slash commands are plain Markdown (copied as-is). Hook and MCP scripts need compilation because they import from `src/` which uses ESM/TypeScript. The installer copies pre-compiled CJS bundles.
+- **`CLAUDE.md.fragment`:** Not a full CLAUDE.md replacement. The installer reads existing CLAUDE.md (if any), checks for bayesian-it section, and appends or updates only the bayesian-it block.
 
 ## Architectural Patterns
 
-### Pattern 1: Event Sourcing for Episodes
+### Pattern 1: Slash Commands as MCP Tool Wrappers
 
-**What:** Store all Claude Code events as immutable episode records. Never modify past episodes; append new ones.
+**What:** Each slash command is a thin Markdown file that instructs Claude to call existing MCP tools (`query_playbook`, `analyze_episodes`) with specific parameters and format the output for the user.
 
-**When to use:** Always for episode storage. Enables replay, debugging, and pattern analysis over time.
-
-**Trade-offs:**
-- Pros: Complete audit trail, easy to analyze, no data loss
-- Cons: Storage grows over time, need periodic compaction for old projects
-
-**Example:**
-```typescript
-// Episode structure
-interface Episode {
-  id: string;
-  timestamp: string;
-  sessionId: string;
-  eventType: 'tool_use' | 'prompt' | 'stop' | 'error';
-  toolName?: string;
-  toolInput?: Record<string, unknown>;
-  toolOutput?: unknown;
-  context: {
-    workflowPhase?: string;    // From adapter
-    workflowStep?: string;     // From adapter
-    projectPath: string;
-  };
-  metadata: {
-    success: boolean;
-    duration?: number;
-    model?: string;
-  };
-}
-
-// Append-only write
-async function recordEpisode(episode: Episode): Promise<void> {
-  const episodePath = getEpisodePath(episode.sessionId);
-  await fs.appendFile(episodePath, JSON.stringify(episode) + '\n');
-}
-```
-
-### Pattern 2: MCP Server with Lazy Loading
-
-**What:** MCP server loads playbook data on-demand rather than at startup. Playbook is cached in memory with file-watching for updates.
-
-**When to use:** When playbook can grow large or when multiple projects are active.
+**When to use:** Always. Slash commands should not contain business logic -- they are prompt templates that invoke MCP tools.
 
 **Trade-offs:**
-- Pros: Fast startup, memory efficient, responds to external playbook updates
-- Cons: First query slightly slower, need to handle cache invalidation
+- Pros: No code duplication, commands stay in sync with MCP tools, easy to modify without rebuilding
+- Cons: Slash command behavior depends on Claude following instructions (probabilistic), less precise than programmatic CLI
 
 **Example:**
-```typescript
-import { McpServer } from '@modelcontextprotocol/server';
-import { z } from 'zod';
+```markdown
+---
+name: bayesian:status
+description: Show learning system status and recent patterns
+---
 
-const server = new McpServer({
-  name: 'bayesian-playbook',
-  version: '1.0.0',
-});
+Use the `query_playbook` MCP tool to check the current state of the Bayesian
+learning system for this project.
 
-let playbookCache: Playbook | null = null;
+1. Call query_playbook with no filters to get learning_status
+2. Report:
+   - Learning mode (learning vs active)
+   - Total patterns (learned vs pre-seeded)
+   - Top 3 highest-confidence patterns (title + confidence)
+3. If no patterns exist, explain the system is waiting for coding sessions
 
-server.tool(
-  'query_playbook',
-  'Query the learned playbook for relevant patterns',
-  {
-    query: z.string().describe('Search query for patterns'),
-    limit: z.number().optional().describe('Max results'),
-  },
-  async ({ query, limit = 5 }) => {
-    const playbook = await loadPlaybook(); // Uses cache
-    const results = searchPatterns(playbook, query, limit);
-    return { content: [{ type: 'text', text: JSON.stringify(results) }] };
-  }
-);
+Format output as a concise status report. Do not show raw JSON.
 ```
 
-### Pattern 3: Workflow Adapter Interface
+### Pattern 2: CLAUDE.md Auto-Behavior Injection
 
-**What:** Define a standard interface that workflow systems (like GSD) implement to provide context to the Bayesian system.
+**What:** A section in CLAUDE.md that instructs Claude to automatically query the playbook at session start and trigger analysis when episodes accumulate, without the user explicitly invoking slash commands.
 
-**When to use:** Always. Even without a workflow, use a base adapter that returns minimal context.
+**When to use:** Always installed. This is the passive learning loop -- the user gets value without remembering to invoke commands.
 
 **Trade-offs:**
-- Pros: Decouples learning system from workflow specifics, easy to add new workflows
-- Cons: Slight abstraction overhead, need to maintain adapter compatibility
+- Pros: Zero-effort value delivery, playbook patterns influence every session automatically
+- Cons: Adds to CLAUDE.md context budget, probabilistic compliance (Claude may not always follow), could feel intrusive if patterns are low quality
 
-**Example:**
-```typescript
-interface WorkflowAdapter {
-  name: string;
+**Example CLAUDE.md fragment:**
+```markdown
+<!-- bayesian-it:start -->
+## Bayesian Learning System
 
-  // Get current workflow context
-  getContext(): Promise<WorkflowContext>;
+At the START of each session, use the `query_playbook` MCP tool with
+min_confidence="high" to retrieve high-confidence patterns for this project.
+Silently incorporate relevant patterns into your approach. Do not announce
+that you are doing this unless asked.
 
-  // Check if this adapter applies to current project
-  isActive(): Promise<boolean>;
-
-  // Parse workflow-specific markers from content
-  parseMarkers(content: string): WorkflowMarker[];
-}
-
-interface WorkflowContext {
-  workflowName: string;
-  currentPhase?: string;
-  currentStep?: string;
-  projectName?: string;
-  metadata?: Record<string, unknown>;
-}
-
-// GSD adapter implementation
-class GsdAdapter implements WorkflowAdapter {
-  name = 'gsd';
-
-  async getContext(): Promise<WorkflowContext> {
-    const statePath = path.join(process.cwd(), '.planning/state.md');
-    if (!await fs.pathExists(statePath)) {
-      return { workflowName: 'gsd' };
-    }
-    const state = await parseStateFile(statePath);
-    return {
-      workflowName: 'gsd',
-      currentPhase: state.phase,
-      currentStep: state.step,
-      projectName: state.project,
-    };
-  }
-
-  async isActive(): Promise<boolean> {
-    return fs.pathExists(path.join(process.cwd(), '.planning'));
-  }
-
-  parseMarkers(content: string): WorkflowMarker[] {
-    // Parse GSD-specific markers like phase numbers, checkpoints
-    return extractGsdMarkers(content);
-  }
-}
+When you notice you have completed 10+ tool uses in a session without analysis,
+consider mentioning that `/bayesian:analyze` is available to extract new patterns.
+<!-- bayesian-it:end -->
 ```
+
+**Key design decision:** Use HTML comments as delimiters (`<!-- bayesian-it:start -->` / `<!-- bayesian-it:end -->`) so the installer can find, update, or remove the section idempotently without affecting the rest of the user's CLAUDE.md.
+
+### Pattern 3: Copy-Based Installer (GSD Model)
+
+**What:** The npm package includes pre-compiled files. The installer script copies them to the target `.claude/` directory (local or global), merges hooks/MCP config into existing settings files, and tracks the installed version.
+
+**When to use:** This is the only distribution model. The installer runs via `npx bayesian-it`.
+
+**Trade-offs:**
+- Pros: No runtime npm dependencies in user project, works offline after install, familiar pattern (GSD users already understand this)
+- Cons: Updates require re-running installer, pre-compiled bundles increase package size, must handle merge conflicts with existing hooks/MCP config
+
+**Critical implementation detail:** The installer must handle three config merging scenarios:
+
+1. **hooks.json** -- Merge bayesian-it hooks into existing hooks (GSD or other plugins may already have hooks)
+2. **.mcp.json** -- Add `bayesian-playbook` server entry alongside existing servers (like `context7`)
+3. **CLAUDE.md** -- Append bayesian-it section without disrupting existing content
+
+### Pattern 4: CJS Bundle for Hook/MCP Scripts
+
+**What:** The TypeScript source is compiled into self-contained CommonJS bundles (using esbuild or tsup) that include all dependencies inline. These bundles are what the installer copies.
+
+**When to use:** For any code that Claude Code executes directly (hooks and MCP server).
+
+**Trade-offs:**
+- Pros: No `node_modules` needed at install target, single file = fast hook execution, no import resolution overhead
+- Cons: Larger file size per bundle, must rebuild on every change, debugging compiled code is harder
+
+**Why CJS over ESM:** Hook scripts are invoked by Claude Code as `npx tsx` or `node` commands. CJS bundles work universally with `node` without requiring `--experimental-modules` or `type: "module"` in the target project. The GSD plugin uses `.cjs` for its tools for the same reason.
+
+**Bundler choice:** Use `esbuild` because it is already widely used in the Node/TypeScript ecosystem, produces small bundles, handles `better-sqlite3` native addon externalization, and builds in milliseconds. The `tsup` wrapper is also viable but adds unnecessary abstraction.
+
+```bash
+# Example build command
+esbuild src/hooks/capture-episode-entry.ts \
+  --bundle --platform=node --format=cjs \
+  --external:better-sqlite3 \
+  --outfile=dist/hooks/capture-episode.cjs
+
+esbuild src/mcp/index.ts \
+  --bundle --platform=node --format=cjs \
+  --external:better-sqlite3 \
+  --outfile=dist/mcp/index.cjs
+```
+
+**Note on `better-sqlite3`:** This is a native Node.js addon (uses N-API). It cannot be bundled into a single JS file. The installer must either:
+- (a) Bundle it as external and require the user to have it installed (add to npm `dependencies` so `npx` installs it), or
+- (b) Run `npm install better-sqlite3` inside `.claude/bayesian-it/` during install.
+
+Option (a) is simpler because `npx` handles dependency installation automatically.
 
 ## Data Flow
 
-### Episode Capture Flow
+### Slash Command Flow
 
 ```
-Claude Code triggers hook (PostToolUse, Stop, etc.)
+User types /bayesian:status
     |
     v
-Hook receives JSON on stdin
+Claude reads commands/bayesian/status.md
     |
     v
-Hook script parses event data
+Claude follows prompt instructions
     |
     v
-Workflow adapter adds context (if active)
+Claude calls MCP tool (query_playbook)
     |
     v
-Episode written to .bayesian/episodes/<session>.jsonl
+MCP server reads .bayesian/playbook/*.md
     |
     v
-(async) Scribe notified of new episode
+Claude formats response for user
 ```
 
-### Playbook Query Flow
+### Auto-Behavior Flow (Session Start)
 
 ```
-Claude invokes MCP tool (query_playbook)
+Claude Code starts session
     |
     v
-MCP server receives query
+Claude reads CLAUDE.md (automatic)
     |
     v
-Load playbook from .bayesian/playbook.json (cached)
+Finds bayesian-it section with auto-query instruction
     |
     v
-Search patterns matching query
+Claude calls query_playbook(min_confidence="high")
     |
     v
-Return relevant patterns with confidence scores
+MCP server returns high-confidence patterns
     |
     v
-Claude incorporates patterns into response
+Claude silently incorporates into approach
+    |
+    v
+(No visible output to user -- passive behavior)
 ```
 
-### Scribe Analysis Flow
+### Auto-Behavior Flow (Episode Accumulation)
 
 ```
-Scribe triggered (by hook, schedule, or manual)
+Claude Code session progresses
     |
     v
-Load unprocessed episodes since last analysis
+PostToolUse hooks fire, episodes accumulate in .bayesian/episodes.db
     |
     v
-Parse episodes, extract tool sequences
+Claude reaches natural stopping point
     |
     v
-Identify recurring patterns (Bayesian update)
+CLAUDE.md instruction suggests mentioning /bayesian:analyze
     |
     v
-Update playbook.json with new/refined patterns
+User optionally runs /bayesian:analyze
     |
     v
-Mark episodes as processed
+Claude calls analyze_episodes MCP tool
+    |
+    v
+Scribe processes unprocessed episodes
+    |
+    v
+New patterns written to .bayesian/playbook/
 ```
 
-### Key Data Flows
+### Installation Flow
 
-1. **Episode Capture:** Hook (JSON stdin) -> Episode Parser -> Storage (JSONL append)
-2. **Playbook Query:** MCP Tool Call -> Cache Check -> File Load -> Pattern Search -> Response
-3. **Pattern Learning:** Episodes -> Scribe Analyzer -> Playbook Update -> Cache Invalidate
+```
+User runs: npx bayesian-it --local
+    |
+    v
+npm downloads package, runs bin/bayesian-it.cjs
+    |
+    v
+Installer detects target directory (./.claude/ or ~/.claude/)
+    |
+    v
+Check for existing installation (VERSION file)
+    |
+    +-- If exists: compare versions, prompt for update
+    |
+    v
+Copy pre-compiled files:
+    |
+    +-- commands/bayesian/*.md -> .claude/commands/bayesian/
+    +-- dist/hooks/*.cjs       -> .claude/bayesian-it/hooks/
+    +-- dist/mcp/*.cjs         -> .claude/bayesian-it/mcp/
+    +-- VERSION                -> .claude/bayesian-it/VERSION
+    |
+    v
+Merge configuration:
+    |
+    +-- hooks.json: merge bayesian-it hooks into existing
+    +-- .mcp.json: add bayesian-playbook server entry
+    +-- CLAUDE.md: append bayesian-it section (idempotent)
+    |
+    v
+Install native dependencies (better-sqlite3, gray-matter)
+    |
+    v
+Report success + next steps
+```
 
-## Scaling Considerations
+### Uninstall Flow
 
-| Scale | Architecture Adjustments |
-|-------|--------------------------|
-| Single user, 1-5 projects | File-based JSON in `.bayesian/` per project. No changes needed. |
-| Single user, 10+ projects | Consider SQLite for episode storage (node:sqlite). Shared playbook index across projects. |
-| Team (shared learnings) | Centralized playbook server. Episode sync. Out of scope for MVP. |
+```
+User runs: npx bayesian-it --local --uninstall
+    |
+    v
+Remove installed files:
+    +-- .claude/commands/bayesian/   (entire directory)
+    +-- .claude/bayesian-it/         (entire directory)
+    |
+    v
+Unmerge configuration:
+    +-- hooks.json: remove bayesian-it hooks entries
+    +-- .mcp.json: remove bayesian-playbook server entry
+    +-- CLAUDE.md: remove bayesian-it section (between delimiters)
+    |
+    v
+Report success
+Note: .bayesian/ data directory is NOT removed (user data)
+```
 
-### Scaling Priorities
+## Key Integration Points
 
-1. **First bottleneck:** Episode file size. Mitigate with NDJSON streaming reads and periodic archival of old episodes.
-2. **Second bottleneck:** Playbook search performance. Mitigate with simple indexing or embedding-based search.
+### Claude Code Integration Surface
+
+| Integration | Mechanism | File(s) | Notes |
+|-------------|-----------|---------|-------|
+| **Episode Capture** | PostToolUse + Stop hooks | hooks.json, capture-episode.cjs | EXISTING, unchanged in v1.1 |
+| **MCP Tools** | stdio MCP server | .mcp.json, mcp/index.cjs | EXISTING, unchanged in v1.1 |
+| **Slash Commands** | `.claude/commands/bayesian/*.md` | 5 markdown files | NEW in v1.1 |
+| **Auto-Behaviors** | CLAUDE.md section | Project-root CLAUDE.md | NEW in v1.1 |
+| **Permissions** | settings.json / settings.local.json | Not modified by installer | User manages manually |
+
+### Config Merging Strategy
+
+The installer must handle these merge scenarios safely:
+
+**hooks.json merge:**
+```json
+// Before (user has GSD hooks)
+{
+  "hooks": {
+    "PostToolUse": [
+      { "matcher": "*", "hooks": [{ "type": "command", "command": "gsd-hook ..." }] }
+    ]
+  }
+}
+
+// After (bayesian-it hooks added alongside)
+{
+  "hooks": {
+    "PostToolUse": [
+      { "matcher": "*", "hooks": [{ "type": "command", "command": "gsd-hook ..." }] },
+      { "matcher": "*", "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/bayesian-it/hooks/capture-episode.cjs\"", "timeout": 10 }] }
+    ],
+    "Stop": [
+      { "hooks": [{ "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/bayesian-it/hooks/capture-episode.cjs\"", "timeout": 10 }] }
+    ]
+  }
+}
+```
+
+**Critical:** Use `$CLAUDE_PLUGIN_ROOT` (or resolve to absolute path during install) so hooks find the compiled scripts regardless of cwd.
+
+**.mcp.json merge:**
+```json
+// Before
+{
+  "mcpServers": {
+    "context7": { "command": "npx", "args": ["-y", "@upstash/context7-mcp@latest"] }
+  }
+}
+
+// After
+{
+  "mcpServers": {
+    "context7": { "command": "npx", "args": ["-y", "@upstash/context7-mcp@latest"] },
+    "bayesian-playbook": {
+      "command": "node",
+      "args": [".claude/bayesian-it/mcp/index.cjs"]
+    }
+  }
+}
+```
 
 ## Anti-Patterns
 
-### Anti-Pattern 1: Synchronous Analysis in Hooks
+### Anti-Pattern 1: Business Logic in Slash Commands
 
-**What people do:** Run pattern analysis directly in PostToolUse hooks.
+**What people do:** Write complex conditional logic, data processing, or pattern matching inside slash command Markdown files.
 
-**Why it's wrong:** Hooks block Claude Code execution. Analysis can be slow for large episode sets, causing noticeable delays.
+**Why it's wrong:** Slash commands are prompt templates executed by Claude's LLM -- they are probabilistic, not deterministic. Complex logic will be inconsistently executed.
 
-**Do this instead:** Hooks only write episodes. Trigger async analysis via separate process or mark episodes for later processing.
+**Do this instead:** Put all logic in MCP tools. Slash commands should only instruct Claude to call MCP tools with specific parameters and format the output.
 
-### Anti-Pattern 2: Coupling Storage to Specific Format
+### Anti-Pattern 2: Full npm install at Target
 
-**What people do:** Access JSON files directly throughout codebase without abstraction.
+**What people do:** Copy `package.json` and run `npm install` inside the user's `.claude/` directory during installation.
 
-**Why it's wrong:** Makes it impossible to change storage backend (e.g., to SQLite) without rewriting everything.
+**Why it's wrong:** Slow install (downloading hundreds of packages), brittle (network-dependent), version conflicts with user's own project dependencies, bloats `.claude/` directory.
 
-**Do this instead:** Use storage abstraction layer. All reads/writes go through Storage interface.
+**Do this instead:** Pre-compile into CJS bundles with dependencies inlined. Only externalize native addons (`better-sqlite3`) that cannot be bundled. Install native addons explicitly and quickly.
 
-### Anti-Pattern 3: Monolithic MCP Server
+### Anti-Pattern 3: Replacing User's CLAUDE.md
 
-**What people do:** Put all logic in single MCP server file with no separation.
+**What people do:** Overwrite the entire CLAUDE.md with a template that includes bayesian-it instructions.
 
-**Why it's wrong:** Hard to test, hard to extend, poor maintainability.
+**Why it's wrong:** Destroys user's existing project context, coding standards, and other plugin instructions.
 
-**Do this instead:** Separate tools into individual files. Use dependency injection for storage/adapters.
+**Do this instead:** Use delimited sections (`<!-- bayesian-it:start -->` / `<!-- bayesian-it:end -->`) and only append/update the bayesian-it block. Read existing CLAUDE.md first, check for existing section, update in place or append.
 
-### Anti-Pattern 4: Blocking Hook Scripts
+### Anti-Pattern 4: Hooks That Import TypeScript Directly
 
-**What people do:** Use synchronous fs operations in hook scripts.
+**What people do:** Use `npx tsx` to run TypeScript hook scripts directly (as the current v1.0 hooks do).
 
-**Why it's wrong:** Hooks run on every tool use. Sync I/O blocks the event loop and slows Claude Code.
+**Why it's wrong for distribution:** Requires `tsx` to be installed, adds startup latency on every hook invocation (~200-500ms for tsx JIT compilation), and the user's project may not have a compatible TypeScript configuration.
 
-**Do this instead:** Use async/await for all I/O. Keep hook scripts minimal - write episode and exit.
+**Do this instead:** Pre-compile hooks to CJS and invoke with `node` directly. This starts in ~50ms instead of ~300ms. The current `npx tsx` approach is fine during development but must not ship to end users.
 
-## Integration Points
+### Anti-Pattern 5: Global MCP Server with Project-Specific Data
 
-### External Services
+**What people do:** Register a single global MCP server that tries to serve playbook data from whatever project the user is currently in.
 
-| Service | Integration Pattern | Notes |
-|---------|---------------------|-------|
-| Claude Code Host | Hooks (stdin JSON) + MCP (stdio) | Well-documented, stable API via hooks.json and .mcp.json |
-| File System | Node.js fs module | Per-project storage in `.bayesian/` directory |
-| GSD Workflow | Read `.planning/` files | Adapter reads state, doesn't modify GSD files |
+**Why it's wrong:** MCP servers are started with a fixed cwd. A global server would need to detect project switching at runtime, handle multiple concurrent projects, and manage file watchers across directories.
 
-### Internal Boundaries
+**Do this instead:** Register the MCP server per-project in `.mcp.json`. Each project gets its own MCP server instance that starts with the correct cwd and reads from the correct `.bayesian/` directory. This is already how v1.0 works and should remain unchanged.
 
-| Boundary | Communication | Notes |
-|----------|---------------|-------|
-| Hooks <-> Storage | Direct file write (JSONL) | Hooks are short-lived processes; write and exit |
-| MCP Server <-> Storage | Async file read (cached) | MCP server is long-running; uses in-memory cache |
-| Scribe <-> Storage | Read episodes, write playbook | Scribe is background process; can take its time |
-| Adapters <-> All | Interface calls | Adapters injected into hooks/scribe for context |
+## Scaling Considerations
+
+| Concern | Single Project | 5+ Projects | Notes |
+|---------|---------------|-------------|-------|
+| Hook startup time | <100ms target | Same | CJS bundle per-project, not shared |
+| MCP server memory | ~20-30MB | ~20-30MB per project | Each project runs its own instance |
+| Playbook file count | <100 patterns | <100 patterns | Markdown files, no scalability concern |
+| Episode DB size | <50MB for 6 months | Same per project | SQLite WAL mode, write-efficient |
+| Installer speed | <5 seconds | <5 seconds | File copy + config merge, no npm install |
+
+### Scaling Priorities
+
+1. **First concern: Hook latency.** Every tool use triggers a hook. Must be <100ms. CJS bundle with `node` (not `npx tsx`) solves this.
+2. **Second concern: Installer idempotency.** Users will run the installer multiple times (updates, reinstalls). Must be safe to re-run without data loss or config corruption.
 
 ## Build Order Implications
 
-Based on component dependencies, recommended build order:
-
-1. **Phase 1: Storage + Types**
-   - Define Episode, Playbook, Pattern types
-   - Implement file-based storage layer
-   - No external dependencies, foundation for everything else
-
-2. **Phase 2: Basic Hooks**
-   - Implement SessionStart, PostToolUse, Stop hooks
-   - Write raw episodes to storage (no analysis yet)
-   - Depends on: Storage layer
-
-3. **Phase 3: MCP Server (Basic)**
-   - Implement MCP server with single tool (query_playbook)
-   - Start with hardcoded or manually-written playbook
-   - Depends on: Storage layer
-
-4. **Phase 4: Workflow Adapter Interface**
-   - Define adapter interface
-   - Implement base adapter (no-op)
-   - Implement GSD adapter
-   - Depends on: None (pure interface), but hooks use it
-
-5. **Phase 5: Integrate Adapters into Hooks**
-   - Hooks call active adapter to enrich episodes
-   - Depends on: Hooks, Adapters
-
-6. **Phase 6: Scribe (Analysis Engine)**
-   - Implement episode parsing
-   - Implement pattern extraction
-   - Implement playbook updates
-   - Depends on: Storage, Types (can be built in parallel with MCP)
-
-7. **Phase 7: Integration + Testing**
-   - End-to-end testing
-   - MCP server uses live playbook from Scribe
-   - Depends on: All components
+Based on component dependencies and the principle of building what can be tested independently first:
 
 ```
-Storage + Types (P1)
+Phase 1: Slash Commands (no deps on new code -- pure Markdown)
     |
-    +-- Basic Hooks (P2)
-    |       |
-    |       +-- Integrate Adapters (P5) <-- Adapter Interface (P4)
+Phase 2: CLAUDE.md Fragment (no deps -- pure content)
     |
-    +-- MCP Server (P3)
+Phase 3: Build Pipeline (esbuild CJS bundles from existing src/)
     |
-    +-- Scribe (P6)
-            |
-            v
-    Integration (P7)
+Phase 4: Installer Script (copies Phase 1-3 outputs)
+    |
+Phase 5: npm Package Config (package.json, files, bin)
+    |
+Phase 6: Testing + Documentation
 ```
+
+**Phase ordering rationale:**
+- Phases 1-2 are content-only (Markdown files), can be written and tested manually immediately
+- Phase 3 requires no new source code, only build configuration changes
+- Phase 4 depends on Phases 1-3 having defined what files to copy and where
+- Phase 5 depends on Phase 4 to know the installer entry point
+- Phase 6 validates everything end-to-end
+
+**Parallelizable:** Phases 1 and 2 can run in parallel. Phase 3 can start in parallel with 1-2 since it only touches build config, not content.
 
 ## Sources
 
-- [Claude Code Hooks Reference](https://code.claude.com/docs/en/hooks) - Official documentation on hook events, configuration, and JSON schemas (HIGH confidence)
-- [Claude Code Plugins](https://code.claude.com/docs/en/plugins) - Official documentation on plugin structure and components (HIGH confidence)
-- [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) - Official SDK for building MCP servers (HIGH confidence)
-- [MCP SDKs Overview](https://modelcontextprotocol.io/docs/sdk) - Official MCP SDK documentation (HIGH confidence)
-- [Lowdb](https://github.com/typicode/lowdb) - Reference for file-based JSON storage patterns (MEDIUM confidence)
-- [AI Agent Architecture Patterns 2026](https://pub.towardsai.net/7-multi-agent-patterns-every-developer-needs-in-2026-and-how-to-pick-the-right-one-e8edcd99c96a) - Context for multi-agent patterns including episodic memory (MEDIUM confidence)
-- [Adapter Pattern in TypeScript](https://refactoring.guru/design-patterns/adapter/typescript/example) - Reference for workflow adapter pattern (MEDIUM confidence)
-- claude-mem plugin (local analysis) - Reference implementation of hooks + MCP in Claude Code plugin (MEDIUM confidence)
+- [Claude Code Slash Commands](https://code.claude.com/docs/en/slash-commands) - Official documentation on custom command creation and YAML frontmatter (HIGH confidence)
+- [Claude Code Hooks Reference](https://code.claude.com/docs/en/hooks) - Official documentation on hook events, matchers, and JSON configuration (HIGH confidence)
+- [Claude Code MCP Configuration](https://code.claude.com/docs/en/mcp) - Official documentation on .mcp.json project-level MCP server registration (HIGH confidence)
+- [CLAUDE.md Configuration](https://code.claude.com/docs/en/overview) - Official documentation on CLAUDE.md auto-loading behavior (HIGH confidence)
+- [get-shit-done-cc npm package](https://www.npmjs.com/package/get-shit-done-cc) - Reference implementation of Claude Code plugin distribution via npm (HIGH confidence -- directly analyzed installed files)
+- GSD plugin local analysis (`~/.claude/get-shit-done/`, `~/.claude/commands/gsd/`) - Direct inspection of installed GSD structure, commands, and bin scripts (HIGH confidence)
+- Existing bayesian-it v1.0 source code (all files in `src/`, `hooks/`, `.mcp.json`) - Direct inspection of current architecture (HIGH confidence)
 
 ---
-*Architecture research for: Bayesian Learning System for Claude Code*
-*Researched: 2026-02-13*
+*Architecture research for: bayesian-it v1.1 Plugin Distribution & UX*
+*Researched: 2026-02-18*

@@ -1,274 +1,396 @@
-# Pitfalls Research
+# Domain Pitfalls: Plugin Distribution, Slash Commands, Installer & Auto-Behaviors
 
-**Domain:** Agentic coding learning system with Bayesian-inspired pattern extraction
-**Researched:** 2026-02-13
-**Confidence:** MEDIUM (synthesized from multiple sources; domain is emerging)
+**Domain:** Converting a working Claude Code plugin into an installable npm package with slash commands, auto-behaviors, and global/local install support
+**Researched:** 2026-02-18
+**Confidence:** HIGH (verified against reference implementation GSD, Claude Code docs, and npm ecosystem documentation)
+
+---
 
 ## Critical Pitfalls
 
-### Pitfall 1: Spurious Pattern Extraction
-
-**What goes wrong:**
-The system extracts patterns from coding sessions that appear correlated but are not causally related. For example: "When fixing TypeScript errors, always restart the dev server" when the actual fix was a code change that happened to coincide with a restart. The LLM learns "shortcut" patterns rather than causal, generalizable rules.
-
-**Why it happens:**
-LLMs exploit superficial cues in training/fine-tuning data. When analyzing coding sessions, timestamps, tool usage, and outcomes create spurious correlations. A pattern like "user opened file X before fixing bug Y" may be coincidental, not causal. Research shows LLMs are particularly susceptible to this in extraction tasks (source: [Spurious Correlations in LLM Extraction](https://arxiv.org/html/2506.00134)).
-
-**How to avoid:**
-- Require multiple independent occurrences (3+) before pattern elevation
-- Implement counterfactual reasoning: "Would this outcome have occurred without this action?"
-- Use explicit Chain-of-Thought reasoning during extraction to force evidence-based conclusions
-- Track pattern "survival rate" - patterns that stop being observed should decay
-- Build causality-aware extraction prompts that ask "what caused the outcome" not just "what preceded the outcome"
-
-**Warning signs:**
-- Playbook entries that mention tool/environment state rather than code changes
-- Patterns that reference time-based or session-based factors
-- Rules that don't transfer when team members or projects change
-- High initial confidence that drops rapidly after a few contrary examples
-
-**Phase to address:**
-Phase 1 (Core extraction) - Must be built into the fundamental pattern extraction logic. Retrofitting causality awareness is expensive.
+Mistakes that cause broken installs, lost user data, or system-level failures.
 
 ---
 
-### Pitfall 2: Context Window Poisoning Through Accumulated Playbook
+### Pitfall 1: npm Package Ships Project-Internal Files (No `files` Field)
 
 **What goes wrong:**
-As the playbook grows, injecting all relevant rules into context overwhelms the model. "Context rot" causes the LLM to ignore critical rules, hallucinate, or produce contradictory behavior. The system becomes less effective as it learns more.
+Running `npm publish` includes `.claude/`, `.planning/`, `.gsd/`, `gsd-ralph/`, `scripts/`, `.mcp.json`, personal settings, and hundreds of kilobytes of planning documents in the published package. Users who install get all your internal project scaffolding, and the package is 10-50x larger than needed.
 
 **Why it happens:**
-Even with 200K+ token context windows, LLMs don't process all tokens equally. Attention concentrates on beginning and end ("primacy/recency bias"), causing middle content to be underweighted. Research shows effective context is often 1-10% of advertised maximum (source: [Context Rot Research](https://research.trychroma.com/context-rot)). As playbooks grow, critical rules get lost in the middle.
+The current `package.json` has no `files` field and no `.npmignore`. npm falls back to `.gitignore` to decide what to exclude. But `.gitignore` excludes `dist/` (the built output you actually need to ship) while including everything else. This is the exact opposite of what you want. Verified: `npm pack --dry-run` on the current repo confirms `.claude/settings.local.json`, `.planning/phases/`, and all GSD workflow files would be included.
 
-**How to avoid:**
-- Design for on-demand retrieval from the start, not static injection
-- Implement dynamic tool search (MCP pattern) to load rules only when relevant
-- Set hard limits on injected context (e.g., 5-10 rules maximum)
-- Use confidence-weighted selection: only inject highest-confidence rules
-- Structure playbook with clear hierarchical categories for targeted retrieval
-- Monitor "rule utilization" - if injected rules aren't being followed, they're adding noise
+**Consequences:**
+- Published package contains sensitive project configuration
+- Users see confusing internal files in `node_modules/bayesian-it/`
+- Package size balloons from ~50KB to 500KB+
+- `.claude/settings.local.json` with your personal permissions leaks to every user
 
-**Warning signs:**
-- Agent behavior improves when you remove playbook injection
-- Important rules placed in "middle" of system prompt get ignored
-- Contradictory outputs despite clear rules
-- Token usage approaching 50%+ of context window before task begins
+**Prevention:**
+Add explicit `files` field to `package.json`:
+```json
+{
+  "files": [
+    "dist/",
+    "hooks/",
+    "commands/",
+    "templates/",
+    "bin/"
+  ]
+}
+```
+Verify with `npm pack --dry-run` before every publish. Create a CI check that fails if package size exceeds threshold.
 
-**Phase to address:**
-Phase 2 (Playbook storage/retrieval) - Architecture decision that affects all downstream phases. Must decide injection vs. on-demand strategy early.
+**Detection:**
+- Run `npm pack --dry-run` and check output for unexpected files
+- Package size >100KB is suspicious for a tool this size (excluding native deps)
+
+**Phase to address:** Phase 1 (npm packaging) -- must be the very first thing configured.
 
 ---
 
-### Pitfall 3: Confidence Miscalibration (Overconfidence on Wrong Patterns)
+### Pitfall 2: `better-sqlite3` Native Module Breaks User Installs
 
 **What goes wrong:**
-The Bayesian update mechanism produces confidence scores that don't match actual reliability. System claims 90% confidence on a pattern that fails 40% of the time. Users lose trust or, worse, blindly follow bad advice.
+Users run `npx bayesian-it --global` and get compilation errors because `better-sqlite3` requires a C++ toolchain (Python, node-gyp, make/gcc). This is the single biggest friction point for npm-distributed tools with native dependencies.
 
 **Why it happens:**
-LLMs are systematically overconfident (84.3% of scenarios per research). When LLM-generated confidence is combined with simple Bayesian counting, errors compound. Additionally, "hard" patterns (edge cases, complex interactions) receive inflated confidence while "easy" patterns get underestimated (source: [LLM Confidence Calibration](https://arxiv.org/html/2502.11028v1)).
+`better-sqlite3` is a native C++ addon that must be compiled per-platform. Prebuilt binaries exist for Node 18/20/22 on common platforms, but fail when: (a) user has a Python virtual environment active, (b) user is on Node 24/25 (prebuilds not available), (c) user is on an unusual architecture (ARM Linux), (d) user lacks build tools. This is a well-documented and actively-discussed issue (WiseLibs/better-sqlite3#1367). The Claude Code team itself encountered this exact problem and ultimately switched to a self-contained binary to avoid it.
 
-**How to avoid:**
-- Never use LLM-verbalized confidence as primary signal
-- Implement outcome-based calibration: track predicted vs. actual success rates
-- Use conformal calibration methods (post-hoc adjustment based on held-out data)
-- Display uncertainty ranges, not point estimates ("60-80% confidence" not "70%")
-- Build in explicit "unknown/uncertain" category - don't force confidence on ambiguous patterns
-- Separate "evidence strength" (how many observations) from "pattern reliability" (how often it worked)
+**Consequences:**
+- Install fails with cryptic C++ compilation errors
+- Users with Python venvs active get silent failures
+- Node 24+ users cannot install at all without workarounds
+- Support burden becomes dominated by "can't install" issues
 
-**Warning signs:**
-- High-confidence patterns that users frequently override or ignore
-- Confidence scores that cluster at extremes (90%+ or <20%) with little middle ground
-- Patterns where confidence increases but user satisfaction decreases
-- System cannot express "I don't know" for genuinely novel situations
+**Prevention:**
+1. **Pin Node.js engine requirement** to LTS versions (18/20/22) in `package.json` `engines` field
+2. **Document the native dependency requirement** prominently in README
+3. **Test install on clean environments** (Docker containers without build tools)
+4. **Consider `optionalDependencies`** pattern: make `better-sqlite3` optional and fail gracefully with clear message
+5. **Long-term: evaluate Node.js built-in SQLite** (experimental but dependency-free) or **sql.js** (pure JS, WASM-based, no compilation)
+6. **Add `preinstall` check** that verifies build tools exist before attempting install
 
-**Phase to address:**
-Phase 1-2 (Core extraction and storage) - Confidence model must be designed before patterns accumulate. Recalibrating an existing system requires reprocessing all historical data.
+**Detection:**
+- Install errors mentioning `node-gyp`, `prebuild-install`, `CopyablePersistentTraits`, or Python
+- Users reporting install works on macOS but fails on Linux or vice versa
+
+**Phase to address:** Phase 1 (npm packaging) -- blocking issue that determines install success rate.
 
 ---
 
-### Pitfall 4: Cold Start Bootstrapping Failure
+### Pitfall 3: Installer Corrupts Existing `~/.claude/settings.json`
 
 **What goes wrong:**
-System is useless for weeks/months while accumulating enough episodes. Early patterns based on 2-3 examples are wrong, creating negative first impressions. Users abandon before value materializes.
+The installer overwrites or badly merges the user's existing `settings.json`, destroying their custom hooks, permissions, and plugin configurations. This is catastrophic because the user loses their entire Claude Code setup.
 
 **Why it happens:**
-Bayesian systems need evidence to update beliefs. With zero observations, all patterns have uniform (low) confidence. Few-shot generalization from 1-3 examples is unreliable. Research on cold-start shows circular dependency: need engagement to get data, need data to provide value (source: [Cold Start Problem](https://www.expressanalytics.com/blog/cold-start-problem)).
+Claude Code `settings.json` is a shared resource. Multiple tools write to it (GSD, claude-mem, user custom hooks). Naive approaches -- overwriting the whole file, or doing shallow merges -- lose data. The merge semantics are subtle: `hooks` arrays should be appended to, `permissions.allow` arrays should be unioned, but other keys might need replacement. There is currently no standard merge protocol and no plugin lifecycle hooks (anthropics/claude-code#11240, still unimplemented).
 
-**How to avoid:**
-- Pre-seed with community/public patterns (language-specific, framework-specific best practices)
-- Use transfer learning: patterns from similar projects as initial priors
-- Design for explicit "learning mode" - tell users system is learning, not authoritative
-- Implement progressive disclosure: only surface patterns after 5+ confirming observations
-- Allow manual pattern injection (user says "always do X") to bootstrap quickly
-- Track and communicate "system maturity" metric
+**Consequences:**
+- User loses all existing hooks from other tools
+- Permission allow/deny lists get overwritten
+- StatusLine configuration disappears
+- Other plugins stop working
+- User must manually reconstruct their settings from backup
 
-**Warning signs:**
-- Users asking "why is the playbook empty?" in first weeks
-- Early patterns being consistently wrong
-- High abandonment rate in first 10 sessions
-- System making confident recommendations with N=1 evidence
+**Prevention:**
+1. **Read-merge-write, never overwrite**: Always read existing file, deep-merge only the keys you need, write back
+2. **Append to arrays, don't replace**: For `hooks.PostToolUse`, `hooks.Stop`, `hooks.SessionStart` -- append your entries, don't replace the array
+3. **Use unique identifiers** in hook commands so you can detect "already installed" state
+4. **Create backup before modifying**: Copy `settings.json` to `settings.json.bak-bayesian-TIMESTAMP` before any write
+5. **Implement idempotent install**: Running installer twice produces the same result (no duplicate hook entries)
+6. **Test against settings.json with existing GSD hooks**: The most common real-world scenario
 
-**Phase to address:**
-Phase 1 (Core extraction) for pre-seeding strategy; Phase 3 (Integration) for progressive disclosure UX.
+**Detection:**
+- After install, verify GSD hooks still present in `settings.json`
+- After install, verify `statusLine` configuration unchanged
+- Idempotency test: install twice, check file is identical both times
+
+**Phase to address:** Phase 2 (installer CLI) -- the installer is the riskiest piece of the whole milestone.
 
 ---
 
-### Pitfall 5: Feedback Loop Amplification (Learning Wrong Lessons from Own Suggestions)
+### Pitfall 4: MCP Server `process.cwd()` Returns Wrong Directory After Global Install
 
 **What goes wrong:**
-System suggests a pattern, user follows it, system records this as "evidence" supporting the pattern. Self-reinforcing loop causes mediocre patterns to become entrenched while better alternatives are never discovered.
+The MCP server uses `process.cwd()` to find the project root and locate `.bayesian/` storage. After global install, `process.cwd()` returns the user's home directory or the npm global directory instead of the project being worked on. The MCP server creates `.bayesian/episodes.db` in the wrong location, or fails to find existing data.
 
 **Why it happens:**
-When agent suggestions influence user behavior, observational data becomes contaminated. The system can't distinguish "user did X because system suggested it" from "user did X because it's the right approach." This is a known problem in recommender systems and reinforcement learning (source: [Feedback Loops in AI](https://irisagent.com/blog/the-power-of-feedback-loops-in-ai-learning-from-mistakes/)).
+The current MCP server code (`src/mcp/index.ts` line 25) does `const projectRoot = process.cwd()`. When Claude Code spawns an MCP server, the working directory depends on how the server is configured. Global MCP servers may not inherit the project working directory. The hook entry point (`hooks/capture-episode.ts`) correctly uses `input.cwd` from Claude Code's stdin JSON, but the MCP server has no equivalent mechanism.
 
-**How to avoid:**
-- Track provenance: mark actions taken after system suggestion separately from organic actions
-- Implement exploration/exploitation balance: occasionally withhold suggestions to get unbiased observations
-- Weight "organic" observations higher than "suggested" observations
-- Build in explicit negative feedback mechanism ("this suggestion was wrong")
-- Decay confidence on patterns that only have suggested-action evidence
-- Periodically test patterns by showing alternatives to subset of users
+**Consequences:**
+- Episodes get stored in wrong directory
+- Playbook queries return empty results because they read from wrong `.bayesian/`
+- Multiple projects silently share a single database (cross-contamination)
+- Data appears to "disappear" when switching projects
 
-**Warning signs:**
-- Patterns with high confidence that users complain about
-- No pattern ever losing confidence once established
-- Evidence counts that grow faster than actual coding sessions
-- Homogenization of behavior across all users/projects
+**Prevention:**
+1. **Never rely on `process.cwd()` for project root in MCP servers**: MCP servers may be spawned with any CWD
+2. **Accept project root as MCP server argument**: Pass it via `args` in the MCP config
+3. **Use environment variable fallback**: `process.env.CLAUDE_PROJECT_DIR` or similar
+4. **The `.mcp.json` approach**: Configure the MCP server per-project with explicit `cwd` in the spawn config
+5. **Validate the resolved path**: Check that `.bayesian/` or `.git/` exists at the resolved root before proceeding
 
-**Phase to address:**
-Phase 1 (Core extraction) for provenance tracking; Phase 3 (Integration) for feedback collection mechanisms.
+**Detection:**
+- MCP server creating `.bayesian/` in unexpected locations
+- `query_playbook` returning empty when playbook has patterns
+- Episodes from different projects appearing in same database
+
+**Phase to address:** Phase 1 (npm packaging) -- must change before packaging the MCP server for distribution.
 
 ---
 
-### Pitfall 6: Knowledge Drift and Pattern Staleness
+### Pitfall 5: Hook Entry Point Shebang Breaks After npm Install
 
 **What goes wrong:**
-Patterns learned in 2024 become wrong in 2026 as frameworks evolve, but system keeps recommending outdated approaches. "Always use useEffect for data fetching" persists after React Server Components become standard.
+The hook entry point `hooks/capture-episode.ts` uses `#!/usr/bin/env npx tsx` as its shebang. After npm install (especially global), `npx tsx` may not resolve correctly, or the TypeScript source file may not be where the shebang expects it. The hook silently fails, and no episodes are captured.
 
 **Why it happens:**
-Training data and learned patterns don't automatically update. Unlike model drift (where real-world changes quietly invalidate a model), pattern staleness is the same phenomenon in a learning system. Without active maintenance, knowledge bases "rot" faster than the things they document (source: [AI Knowledge Base Staleness](https://itbusinessnet.com/2026/02/the-next-ai-failure-mode-isnt-hallucinations-its-bloat/)).
+Multiple compounding issues: (a) The hook is a `.ts` file requiring `tsx` runtime, but `tsx` may not be installed globally. (b) `npx tsx` has startup overhead (500ms-2s) that runs on EVERY hook invocation (every tool use). (c) After compilation, the hook should be a `.js` file with `#!/usr/bin/env node`, not a `.ts` file needing `tsx`. (d) The hook path in `settings.json` will be an absolute path to the installed package location, which differs between global and local installs.
 
-**How to avoid:**
-- Implement time-decay on pattern confidence (older evidence counts less)
-- Track "last confirmed" date for each pattern
-- Build recency weighting into Bayesian updates
-- Monitor for patterns that stop being observed (may indicate obsolescence)
-- Version patterns with framework/library version context
-- Alert on patterns that haven't been confirmed in N months
-- Allow patterns to "retire" gracefully rather than persist forever
+**Consequences:**
+- Complete data loss: no episodes captured means no learning
+- Silent failure: hooks are designed to never crash, so broken hooks just do nothing
+- Performance: `npx tsx` adds 1-2 seconds to every tool use even when working correctly
+- Users don't realize the system isn't learning until they try to query the playbook
 
-**Warning signs:**
-- Playbook recommendations that contradict current documentation
-- Patterns referencing deprecated APIs or libraries
-- Growing gap between "most used" and "most recently confirmed" patterns
-- Users overriding old patterns but system not learning from overrides
+**Prevention:**
+1. **Ship compiled JS hooks, not TS source**: The `bin` entry and hook scripts must be compiled `.js` files with `#!/usr/bin/env node`
+2. **Eliminate `tsx` runtime dependency**: Hooks must run with plain `node`, no compilation step at runtime
+3. **Use absolute paths in hook configuration**: The installer must resolve and write absolute paths
+4. **Test hook execution independently**: Verify hooks work when invoked from any directory
+5. **Add a health check command**: `/bayesian:health` that verifies hooks are firing
 
-**Phase to address:**
-Phase 2 (Storage/management) for decay mechanisms; Phase 4 (Maintenance) for staleness detection and retirement workflows.
+**Detection:**
+- No new episodes after install (check `.bayesian/episodes.db` row count)
+- Hook errors in Claude Code debug output (`--debug hooks`)
+- `tsx` not found errors in system logs
+
+**Phase to address:** Phase 1 (npm packaging) -- hooks are the data collection backbone.
 
 ---
 
-### Pitfall 7: Episode Boundary Confusion
+### Pitfall 6: SessionStart Auto-Behaviors Are Unreliable
 
 **What goes wrong:**
-System can't determine where one "learning episode" ends and another begins. A debugging session that spans multiple days, gets interrupted, or involves context switches gets parsed as multiple unrelated episodes or one mega-episode. Pattern extraction fails on both extremes.
+Session-start query (auto-querying the playbook at conversation start) and auto-analyze features silently fail, fire at wrong times, or cause hangs. Users experience inconsistent behavior where sometimes they get playbook context and sometimes they don't.
 
 **Why it happens:**
-Coding work doesn't have clean boundaries. A "session" might span multiple Claude Code interactions, git commits, or even days. Without explicit episode markers, the system must infer boundaries from timestamps, commits, or context switches - all of which are noisy signals.
+Claude Code's `SessionStart` hook system has multiple documented reliability issues:
+- Hooks don't execute on first run with marketplace plugins (#10997)
+- Hooks cause infinite hang on Windows (#9542)
+- Hook output not injected into new conversations (#10373)
+- Hooks run before plugins are loaded (#19491)
+- All hooks stop firing after ~2.5 hours in session (#16047)
+- Hooks sometimes require `--debug` flag to execute (#10401)
 
-**How to avoid:**
-- Provide explicit episode boundaries via hooks (session start/end commands)
-- Use git commits as natural episode boundaries (one commit = one learnable unit)
-- Implement heuristic grouping (time-based clustering with configurable thresholds)
-- Allow post-hoc episode boundary correction
-- Design extraction to be robust to boundary errors (extract patterns at multiple granularities)
-- Track episode confidence alongside pattern confidence
+This is a systemic platform issue, not something bayesian-it can fix.
 
-**Warning signs:**
-- Extracted patterns that reference steps from unrelated work
-- Episode summaries that are either trivially short or impossibly long
-- Patterns that only make sense in specific ordering contexts
-- High variance in episode length (some 5 min, some 5 hours)
+**Consequences:**
+- Auto-behaviors work intermittently, confusing users
+- Users learn they can't rely on automatic features
+- Windows users may experience hangs
+- Long sessions lose auto-behavior entirely
 
-**Phase to address:**
-Phase 1 (Core capture/extraction) - Episode definition affects all downstream analysis. Must have clear model before storing episodes.
+**Prevention:**
+1. **Make all auto-behaviors optional and clearly labeled**: Never make core functionality depend on SessionStart
+2. **Provide manual fallback for every auto-behavior**: If session-start query fails, `/bayesian:query` must work
+3. **Use lightweight, fast hooks**: SessionStart hooks should complete in <100ms (no LLM calls, no heavy I/O)
+4. **Test on multiple platforms**: Especially Windows where issues are most severe
+5. **Design for graceful degradation**: System should work perfectly without any auto-behaviors
+6. **Document known limitations**: Tell users auto-behaviors are best-effort, not guaranteed
+7. **Consider slash command trigger instead**: `/bayesian:start` is more reliable than auto-trigger
+
+**Detection:**
+- Users reporting "sometimes it works, sometimes it doesn't"
+- Windows users reporting hangs
+- Hook output not appearing in conversation context
+
+**Phase to address:** Phase 3 (auto-behaviors) -- defer to last, and design as enhancement, not requirement.
 
 ---
 
-## Technical Debt Patterns
+## Moderate Pitfalls
 
-Shortcuts that seem reasonable but create long-term problems.
+Issues that cause confusion, poor UX, or maintenance burden but aren't system-breaking.
 
-| Shortcut | Immediate Benefit | Long-term Cost | When Acceptable |
-|----------|-------------------|----------------|-----------------|
-| Store raw transcripts only | Simple, complete data | Can't query/search efficiently; re-extraction expensive | Never - always extract structured data alongside raw |
-| Single global playbook | Simple to implement | Patterns that apply to Project A pollute Project B | MVP only - must scope by project/language/framework |
-| LLM confidence as ground truth | No calibration needed | Systematically wrong confidence; erodes trust | Never - always track outcomes and calibrate |
-| Inject full playbook always | No retrieval logic needed | Context rot kills effectiveness at scale | First 10 rules only - must switch to retrieval |
-| No version tracking | Simpler schema | Can't detect staleness or framework evolution | Never - timestamp and version from day one |
-| Binary success/failure outcomes | Simple Bayesian math | Real outcomes are nuanced; loses learning signal | MVP only - move to graded outcomes |
+---
 
-## Integration Gotchas
+### Pitfall 7: ESM/CJS Module Confusion in Published Package
 
-Common mistakes when connecting to external services.
+**What goes wrong:**
+The package has `"type": "module"` and compiles to ESM, but some consumers (hooks, older Node.js, some npm patterns) expect CJS. The `bin` entry point fails with `ERR_REQUIRE_ESM` in certain environments.
 
-| Integration | Common Mistake | Correct Approach |
-|-------------|----------------|------------------|
-| Claude Code hooks | Capturing too much context (full files) | Capture diffs and summaries only; fetch full files on demand |
-| MCP servers | Preloading all tools/resources | Use dynamic tool search; load on demand based on task |
-| Git integration | Treating every commit as equal episode | Weight merge commits and large refactors differently than bug fixes |
-| LLM for extraction | Single-shot extraction | Use multi-step extraction: summarize, extract patterns, validate patterns |
-| Vector store for playbook | Generic embeddings | Domain-specific embeddings tuned for code patterns |
-| Feedback collection | Implicit signals only | Require explicit feedback for high-stakes patterns; implicit for low-stakes |
+**Prevention:**
+- Set `bin` field to point to a `.cjs` wrapper or compiled `.js` with proper ESM handling
+- Use `tsconfig.json` `module: "NodeNext"` (already set correctly)
+- Test the `bin` entry point with both `node dist/bin/cli.js` and `npx bayesian-it`
+- Consider shipping dual CJS/ESM if hooks need CJS compatibility
 
-## Performance Traps
+**Phase to address:** Phase 1 (npm packaging).
 
-Patterns that work at small scale but fail as usage grows.
+---
 
-| Trap | Symptoms | Prevention | When It Breaks |
-|------|----------|------------|----------------|
-| Full playbook injection | Works great with 5 rules | Design retrieval-first architecture | >20 rules (context rot starts) |
-| Synchronous LLM extraction | Fine for one episode | Background job queue for extraction | >10 episodes/day (latency compounds) |
-| Re-embed on every query | Low latency initially | Pre-compute embeddings; incremental updates | >100 playbook entries (search slows) |
-| Store all episodes indefinitely | Complete history | Implement episode archival/summarization | >1000 episodes (storage + retrieval cost) |
-| Single LLM call for extraction | Simple implementation | Batch similar episodes; parallelize | >50 episodes (API cost and latency) |
+### Pitfall 8: Global vs Local Install Path Confusion
 
-## Security Mistakes
+**What goes wrong:**
+The installer supports `--global` and `--local` flags but the resulting file layout, path references in `settings.json`, and MCP server configuration differ fundamentally between the two modes. One mode works, the other has subtle path resolution bugs.
 
-Domain-specific security issues beyond general web security.
+**Prevention:**
+- Design and test both install modes from the start, not as an afterthought
+- Global: files go to `~/.claude/`, paths are absolute, MCP config goes in `~/.claude.json`
+- Local: files go to `.claude/`, paths are relative to project, MCP config goes in `.mcp.json`
+- The GSD reference implementation uses `--global` for `~/.claude/` and `--local` for `./.claude/` -- follow this pattern exactly
+- Create integration tests that verify both modes end-to-end
 
-| Mistake | Risk | Prevention |
-|---------|------|------------|
-| Storing API keys captured in sessions | Key leakage if playbook exposed | Redact secrets before storage; never pattern-match on credentials |
-| Playbook injection without sanitization | Prompt injection via stored patterns | Treat playbook content as untrusted data; use delimiters |
-| Cross-project pattern leakage | Confidential patterns visible to wrong projects | Strict project scoping; never aggregate without permission |
-| MCP tool execution without sandboxing | Malicious patterns trigger harmful actions | Sandbox all tool execution; require confirmation for sensitive ops |
-| Storing full code context | IP/proprietary code in learning corpus | Store summaries and diffs, not full files |
+**Phase to address:** Phase 2 (installer CLI).
 
-## UX Pitfalls
+---
 
-Common user experience mistakes in this domain.
+### Pitfall 9: Slash Command Files Reference Hardcoded Absolute Paths
 
-| Pitfall | User Impact | Better Approach |
-|---------|-------------|-----------------|
-| Playbook injection without explanation | User doesn't know why agent behaves certain way | Show active rules with attribution ("Based on pattern X from session Y") |
-| Silent learning | User doesn't know system is learning from them | Explicit "learning from this session" indicators |
-| No way to correct patterns | Wrong patterns persist forever | Easy "this is wrong" feedback mechanism |
-| Confidence shown as percentages | Numbers feel authoritative when wrong | Use qualitative bands: "strong evidence", "some evidence", "emerging" |
-| All-or-nothing playbook | Can't selectively enable/disable patterns | Per-pattern toggle with easy bulk controls |
-| No cold start communication | Users expect value immediately | Explicit "warming up" state with progress indicator |
+**What goes wrong:**
+Slash command markdown files contain absolute paths like `@/Users/daniswhoiam/.claude/get-shit-done/workflows/...` that break on other users' machines. After npm install, the absolute paths point to the package author's filesystem, not the installer's.
 
-## "Looks Done But Isn't" Checklist
+**Prevention:**
+- Use `$ARGUMENTS` and environment variable substitution in slash commands where possible
+- The installer must template slash command files, replacing placeholder paths with actual install location
+- Use `$HOME` or `$CLAUDE_PROJECT_DIR` prefixes instead of hardcoded paths
+- Test slash commands on a fresh machine / different user account
+- GSD solves this by having the installer rewrite paths at install time
+
+**Phase to address:** Phase 2 (installer CLI) -- slash commands are created at install time.
+
+---
+
+### Pitfall 10: Installer Doesn't Support Uninstall / Leaves Orphans
+
+**What goes wrong:**
+User installs bayesian-it, decides to remove it, but there's no `--uninstall` flag. Hook entries remain in `settings.json`, MCP server config remains, slash command files remain. Claude Code shows errors for missing hooks on every session.
+
+**Prevention:**
+- Implement `--uninstall` flag from the start (GSD has this: `npx get-shit-done-cc --claude --global --uninstall`)
+- Track what was installed (write a manifest file like `.claude/bayesian-it-manifest.json`)
+- Uninstall removes only what was installed (don't nuke entire `settings.json`)
+- Clean up: hook entries, MCP config, slash command files, CLAUDE.md modifications
+- Claude Code has no plugin lifecycle hooks (unimplemented feature request #11240), so this must be manual
+
+**Phase to address:** Phase 2 (installer CLI).
+
+---
+
+### Pitfall 11: CLAUDE.md Instructions Conflict with Existing Content
+
+**What goes wrong:**
+The installer appends bayesian-it instructions to the project or global `CLAUDE.md`, but the content conflicts with existing instructions, creates duplicate sections on re-install, or gets so long it causes context budget issues.
+
+**Prevention:**
+- Use clearly delimited sections: `<!-- bayesian-it:start -->` ... `<!-- bayesian-it:end -->`
+- Check for existing bayesian-it section before adding (idempotent)
+- Keep instructions minimal (under 500 characters) -- reference external files for details
+- Never modify CLAUDE.md silently -- show the user what will be added
+- Prefer a separate file (`BAYESIAN.md`) referenced from CLAUDE.md over inline content
+
+**Phase to address:** Phase 2 (installer CLI).
+
+---
+
+## Minor Pitfalls
+
+Issues that cause friction but have straightforward fixes.
+
+---
+
+### Pitfall 12: Hook Performance Degrades with PostToolUse Volume
+
+**What goes wrong:**
+The PostToolUse hook fires on every single tool use. If the hook has any latency (opening SQLite, writing, closing), it adds perceptible delay to every Claude Code action.
+
+**Prevention:**
+- Hook must complete in <50ms (benchmark this)
+- Open database once and reuse connection (not open/close per hook call)
+- Consider batching writes (write to temp file, flush periodically)
+- The current implementation opens AND closes the database on every invocation -- this must change for distribution
+
+**Phase to address:** Phase 1 (npm packaging) -- performance must be acceptable before distribution.
+
+---
+
+### Pitfall 13: Version Update Breaks Existing Installs
+
+**What goes wrong:**
+User updates bayesian-it from v1.1.0 to v1.2.0. The update changes hook paths, command file structure, or settings.json format. Existing install breaks because old paths still referenced.
+
+**Prevention:**
+- Use VERSION file (like GSD does) to detect installed version
+- Implement migration logic in installer for breaking changes
+- The SessionStart hook can check for version mismatch (GSD's `gsd-check-update.js` pattern)
+- Never change installed file paths between minor versions
+
+**Phase to address:** Phase 2 (installer CLI) -- design for updatability from the start.
+
+---
+
+### Pitfall 14: Slash Commands Load Too Much Context
+
+**What goes wrong:**
+Five slash command files with detailed instructions exceed the Claude Code skill description character budget (2% of context window, ~16,000 characters fallback). Some commands get excluded silently.
+
+**Prevention:**
+- Keep each slash command file under 2,000 characters
+- Use `description` frontmatter for Claude's skill selection (must be concise)
+- Move detailed instructions to reference files loaded only when the command runs
+- Monitor with `/context` command for skill exclusion warnings
+- Set `SLASH_COMMAND_TOOL_CHAR_BUDGET` env var if needed
+
+**Phase to address:** Phase 3 (slash commands).
+
+---
+
+## Phase-Specific Warnings
+
+| Phase Topic | Likely Pitfall | Mitigation |
+|-------------|---------------|------------|
+| npm packaging | Package ships internal files; native module breaks installs | `files` field in package.json; test on clean env; pin Node LTS |
+| npm packaging | Hook shebang breaks; MCP server CWD wrong | Ship compiled JS; pass project root as arg |
+| Installer CLI | settings.json corruption; no uninstall | Read-merge-write pattern; backup before modify; manifest tracking |
+| Installer CLI | Path resolution differs global vs local | Template paths at install time; test both modes |
+| Slash commands | Context budget exceeded; hardcoded paths | Keep files small; use `$HOME` variables; template at install |
+| Auto-behaviors | SessionStart unreliable; platform issues | Make optional; provide manual fallback; design as enhancement |
+| CLAUDE.md | Duplicate content; conflicts; too long | Delimited sections; idempotent check; minimal inline content |
+
+---
+
+## Integration Risk Matrix
+
+How bayesian-it's new features interact with the existing ecosystem.
+
+| Your Feature | Existing System | Risk Level | Specific Concern |
+|--------------|----------------|------------|------------------|
+| Hook entries in settings.json | GSD hooks (SessionStart, StatusLine) | HIGH | Overwriting GSD's hooks array destroys GSD functionality |
+| MCP server config | Existing `.mcp.json` with context7 | MEDIUM | Must merge, not replace; duplicate server names cause errors |
+| Slash commands in `.claude/commands/` | GSD's 30+ slash commands | LOW | Namespace collision unlikely if using `bayesian:` prefix |
+| CLAUDE.md modifications | Existing CLAUDE.md content | MEDIUM | Appending without delimiter makes removal impossible |
+| `.bayesian/` directory | `.gitignore` management | LOW | Already handled in v1.0, but installer must verify |
+| PostToolUse hooks | GSD's PostToolUse hooks (if any) | MEDIUM | Multiple hooks on same event must not conflict |
+
+---
+
+## "Looks Done But Isn't" Checklist for v1.1
 
 Things that appear complete but are missing critical pieces.
 
-- [ ] **Pattern extraction:** Often missing counterfactual validation - verify extraction includes "would outcome differ without this action" reasoning
-- [ ] **Confidence scores:** Often missing calibration - verify predicted confidence matches observed success rate on held-out data
-- [ ] **Playbook retrieval:** Often missing relevance filtering - verify retrieval actually improves over random selection
-- [ ] **Episode capture:** Often missing boundary detection - verify episodes represent coherent units of work
-- [ ] **Feedback loop:** Often missing provenance tracking - verify system distinguishes organic from suggested actions
-- [ ] **Staleness handling:** Often missing decay mechanism - verify old patterns lose confidence without new evidence
-- [ ] **Context injection:** Often missing usage monitoring - verify injected rules are actually influencing outputs
+- [ ] **npm packaging:** Package publishes successfully but ships internal files -- verify with `npm pack --dry-run`
+- [ ] **Installer runs once:** Works on fresh machine but fails on second run (not idempotent) -- test install twice
+- [ ] **Global install works:** Global install succeeds but MCP server can't find project data -- test with real project
+- [ ] **Hooks fire:** Hooks registered in settings.json but don't actually execute -- verify with `--debug hooks`
+- [ ] **Slash commands load:** Commands in `.claude/commands/` but exceed context budget -- check with `/context`
+- [ ] **Auto-behaviors trigger:** SessionStart hook registered but output never reaches conversation -- test new session
+- [ ] **Uninstall cleans up:** Uninstall removes files but leaves settings.json entries -- verify settings are clean
+- [ ] **Cross-platform:** Works on macOS but hooks hang on Windows -- test on both platforms
+
+---
 
 ## Recovery Strategies
 
@@ -276,43 +398,34 @@ When pitfalls occur despite prevention, how to recover.
 
 | Pitfall | Recovery Cost | Recovery Steps |
 |---------|---------------|----------------|
-| Spurious patterns entrenched | MEDIUM | Add counterfactual filter; reprocess recent episodes; decay affected patterns; allow user correction |
-| Context overflow | LOW | Implement retrieval immediately; reduce injection to top 5 rules; monitor for improvement |
-| Confidence miscalibration | HIGH | Rebuild confidence model; reprocess all patterns with outcome tracking; requires significant data |
-| Cold start abandonment | MEDIUM | Pre-seed from templates; communicate learning phase; offer manual pattern input |
-| Feedback loop contamination | HIGH | Tag historical data by provenance; discount suggested-action evidence; may need fresh start |
-| Pattern staleness | LOW | Add timestamps retroactively; implement decay; retire patterns not seen in 6 months |
-| Episode boundary errors | MEDIUM | Reprocess with improved heuristics; offer manual boundary correction; preserve raw data |
+| Package ships internal files | LOW | Publish new version with `files` field; `npm unpublish` old if within 72hrs |
+| Native module install failure | MEDIUM | Document workarounds; consider switching to sql.js; ship prebuilt binaries |
+| settings.json corrupted | HIGH | Claude Code keeps 5 backups; restore from backup; re-run other tool installers |
+| Wrong CWD for MCP server | MEDIUM | Add project root argument; re-configure MCP server; migrate misplaced data |
+| Hooks silently broken | MEDIUM | Add health check command; fix hook path; users must re-capture lost episodes |
+| SessionStart unreliable | LOW | Already designed as optional; document manual alternatives |
 
-## Pitfall-to-Phase Mapping
-
-How roadmap phases should address these pitfalls.
-
-| Pitfall | Prevention Phase | Verification |
-|---------|------------------|--------------|
-| Spurious pattern extraction | Phase 1: Core extraction | Run counterfactual tests; compare causal vs. correlational extraction on labeled examples |
-| Context window poisoning | Phase 2: Storage/retrieval | A/B test retrieval vs. injection; measure task success rate at various playbook sizes |
-| Confidence miscalibration | Phase 1-2: Extraction + storage | Track calibration curve; predicted vs. actual success rate should align |
-| Cold start bootstrapping | Phase 1 + 3: Extraction + integration | Time-to-first-useful-pattern metric; user retention in first 2 weeks |
-| Feedback loop amplification | Phase 1 + 3: Extraction + integration | Compare pattern confidence with/without provenance weighting |
-| Knowledge drift | Phase 2 + 4: Storage + maintenance | Staleness alerts firing; patterns retiring appropriately |
-| Episode boundary confusion | Phase 1: Core capture | Episode length distribution reasonable; no 1-minute or 8-hour outliers |
+---
 
 ## Sources
 
-- [The 80% Problem in Agentic Coding - Addy Osmani](https://addyo.substack.com/p/the-80-problem-in-agentic-coding) - MEDIUM confidence
-- [Effective Context Engineering for AI Agents - Anthropic](https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents) - HIGH confidence
-- [Context Rot - Chroma Research](https://research.trychroma.com/context-rot) - HIGH confidence
-- [LLM Confidence Calibration Research](https://arxiv.org/html/2502.11028v1) - HIGH confidence
-- [Spurious Correlations in LLM Extraction](https://arxiv.org/html/2506.00134) - HIGH confidence
-- [Memory for AI Agents - The New Stack](https://thenewstack.io/memory-for-ai-agents-a-new-paradigm-of-context-engineering/) - MEDIUM confidence
-- [AI Coding Degrades - IEEE Spectrum](https://spectrum.ieee.org/ai-coding-degrades) - MEDIUM confidence
-- [Cold Start Problem](https://www.expressanalytics.com/blog/cold-start-problem) - MEDIUM confidence
-- [MCP Security Whitepaper - CoSAI](https://adversa.ai/blog/mcp-security-whitepaper-2026-cosai-top-insights/) - MEDIUM confidence
-- [AI Knowledge Base Staleness](https://itbusinessnet.com/2026/02/the-next-ai-failure-mode-isnt-hallucinations-its-bloat/) - MEDIUM confidence
-- [RAG at Scale - Redis](https://redis.io/blog/rag-at-scale/) - MEDIUM confidence
-- [Ten Simple Rules for AI-Assisted Coding](https://arxiv.org/html/2510.22254v1) - HIGH confidence
+- [Claude Code Hooks Reference](https://code.claude.com/docs/en/hooks) - HIGH confidence (official docs)
+- [Claude Code Slash Commands](https://code.claude.com/docs/en/slash-commands) - HIGH confidence (official docs)
+- [Claude Code MCP Configuration](https://code.claude.com/docs/en/mcp) - HIGH confidence (official docs)
+- [Claude Code Settings Reference](https://claudefa.st/blog/guide/settings-reference) - MEDIUM confidence (community guide)
+- [SessionStart hooks don't execute on first run - #10997](https://github.com/anthropics/claude-code/issues/10997) - HIGH confidence (bug report with reproduction)
+- [SessionStart hooks cause infinite hang on Windows - #9542](https://github.com/anthropics/claude-code/issues/9542) - HIGH confidence (bug report)
+- [Hooks stop executing after ~2.5 hours - #16047](https://github.com/anthropics/claude-code/issues/16047) - HIGH confidence (bug report)
+- [SessionStart hooks run before plugins loaded - #19491](https://github.com/anthropics/claude-code/issues/19491) - HIGH confidence (bug report)
+- [Plugin Lifecycle Hooks feature request - #11240](https://github.com/anthropics/claude-code/issues/11240) - HIGH confidence (closed as duplicate of #9394)
+- [better-sqlite3 CLI distribution issues - #1367](https://github.com/WiseLibs/better-sqlite3/issues/1367) - HIGH confidence (resolved by switching to binary)
+- [TypeScript ESM/CJS npm publishing challenges](https://lirantal.com/blog/typescript-in-2025-with-esm-and-cjs-npm-publishing) - HIGH confidence (detailed analysis)
+- [npm `--global`/`--local` deprecation](https://community.latenode.com/t/getting-npm-deprecation-warning-about-global-and-local-flags-how-to-resolve/27150) - MEDIUM confidence (community discussion)
+- [GSD installer source code](https://www.npmjs.com/package/get-shit-done-cc) - HIGH confidence (reference implementation, locally verified)
+- [GSD hooks implementation](~/.claude/hooks/) - HIGH confidence (locally verified files)
+- [Settings merging feature request - #11626](https://github.com/anthropics/claude-code/issues/11626) - MEDIUM confidence (community issue)
+- [MCP servers in .mcp.json not loading - #5037](https://github.com/anthropics/claude-code/issues/5037) - HIGH confidence (bug report)
 
 ---
-*Pitfalls research for: Bayesian agentic coding learning system*
-*Researched: 2026-02-13*
+*Pitfalls research for: bayesian-it v1.1 -- plugin distribution, slash commands, installer, auto-behaviors*
+*Researched: 2026-02-18*

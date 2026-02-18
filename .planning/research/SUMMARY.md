@@ -1,182 +1,232 @@
 # Project Research Summary
 
-**Project:** Bayesian-IT (Bayesian Learning System for Agentic Coding)
-**Domain:** Claude Code Plugin with Learning/Memory System
-**Researched:** 2026-02-13
-**Confidence:** MEDIUM
+**Project:** bayesian-it v1.1 — Plugin Distribution & UX
+**Domain:** Claude Code plugin distribution, slash commands, npm packaging, auto-behaviors
+**Researched:** 2026-02-18
+**Confidence:** HIGH
 
 ## Executive Summary
 
-Building a Bayesian learning system for Claude Code requires creating a plugin that captures coding episodes via hooks, stores patterns in human-readable Markdown, and exposes learned playbooks through an MCP server. The domain is emerging (no established solutions), but the underlying components—Claude Code plugins, MCP servers, and file-based storage—are well-documented. The core value proposition is explicit confidence tracking that distinguishes "worked once" from "always works," which no existing tool provides.
+bayesian-it v1.0 is a fully working Bayesian learning engine (148 tests, 8 phases complete) that captures episodes, extracts patterns with Scribe, and surfaces them via MCP tools. v1.1's goal is to transform this from a developer-only tool into a proper Claude Code plugin that any user can install with `npx bayesian-it --global`. Research confirms this transformation is achievable with zero new runtime dependencies — the Claude Code plugin system (slash commands, skills, hooks, CLAUDE.md) is entirely Markdown and JSON. The only new tooling is `esbuild` at build time, following the exact pattern used by the GSD reference implementation (`get-shit-done-cc`).
 
-The recommended approach is a phased build starting with foundational storage and episode capture, followed by basic MCP tooling, then the Scribe analysis engine for pattern extraction. The architecture uses event sourcing for episodes (append-only JSONL), lazy-loaded MCP server, and a workflow adapter pattern to support GSD integration without coupling to it. Hooks must be fast and minimal (write and exit); analysis happens asynchronously in the Scribe process.
+The recommended implementation path is additive: slash commands first (pure Markdown, no code), then CLAUDE.md auto-behaviors (pure content), then the build pipeline (esbuild CJS bundles of existing source), then the npm installer. This ordering allows each phase to be tested independently and avoids the riskiest work (the installer) until all artifacts it needs to copy actually exist. All five slash commands are thin wrappers over existing MCP tools — they require no new engine work. Everything in `src/` remains unchanged.
 
-The most critical risks are: (1) spurious pattern extraction—learning correlations instead of causation, (2) context window poisoning as playbooks grow, and (3) confidence miscalibration leading to overconfident bad advice. All three must be addressed in Phase 1-2 architecture decisions, not retrofitted later. Additionally, cold start bootstrapping failure is a significant UX risk—users will abandon if the system provides no value for weeks.
+The single largest risk is the `better-sqlite3` native C++ dependency, which can fail to compile on non-LTS Node.js versions, machines without build tools, and in Python virtual environments. This is a known issue with no clean solution for v1.1 — the mitigation is documenting it prominently, pinning Node LTS in `engines`, and testing on clean environments. The second largest risk is the installer corrupting the user's existing `~/.claude/settings.json` by overwriting rather than merging hook arrays. Both risks are well-understood and preventable with the patterns documented by the GSD reference implementation.
 
 ## Key Findings
 
 ### Recommended Stack
 
-The stack centers on TypeScript/Node.js 22 LTS, which is required by the Claude Code plugin system. Core dependencies are the MCP TypeScript SDK (v1.26.x) for tool exposure, Claude Agent SDK (v0.2.x) for LLM-powered analysis, and Zod 4.x for schema validation. Storage uses better-sqlite3 for episodes (ACID guarantees, fast sync writes for hooks) and Markdown files for playbooks (human-readable, version-controllable).
+The v1.0 stack (TypeScript, MCP SDK, better-sqlite3, Zod, gray-matter, Vitest) is entirely unchanged for v1.1. Every slash command, skill, and the CLAUDE.md fragment are plain Markdown files — zero new runtime libraries. The one build-time addition is `esbuild@^0.24.0`, which bundles the hook entry point and MCP server into self-contained CJS files. This eliminates the `tsx` runtime dependency for end users (saves 300-500ms per hook invocation) and is verified against GSD's actual `package.json` and `bin/gsd-tools.cjs` (189KB single-file bundle).
 
 **Core technologies:**
-- **Node.js 22 LTS / TypeScript 5.5+**: Runtime requirement for Claude Code plugins and MCP SDK type inference
-- **@modelcontextprotocol/sdk 1.26.x**: Official SDK for MCP server implementation with Zod-based tool definitions
-- **@anthropic-ai/claude-agent-sdk 0.2.x**: LLM analysis for pattern extraction and playbook generation
-- **better-sqlite3 11.x**: Synchronous SQLite for fast episode writes in hooks; ACID guarantees prevent data loss
-- **tsx**: TypeScript execution for hooks without compilation overhead
+- TypeScript + tsc: compile src/ to dist/ (ESM modules) — proven, unchanged from v1.0
+- esbuild `^0.24.0`: bundle dist/ into CJS bundles for distribution — NEW, build-time only; no user-facing dependency
+- better-sqlite3 `^12.0.0`: episode storage — unchanged; native addon must be externalized from esbuild bundles
+- MCP SDK `@modelcontextprotocol/sdk ^1.26.0`: stdio MCP server — unchanged
+- Vitest `^3.0.0`: testing — unchanged; covers all new installer logic
+
+**Critical version constraints:**
+- Node.js `>=18` required (better-sqlite3 prebuilds available for 18/20/22; Node 24 prebuilds may lag behind)
+- Claude Code `>= 1.0.33` required for `${CLAUDE_PLUGIN_ROOT}` environment variable and plugin manifest support
 
 ### Expected Features
 
+v1.1 adds a user interaction layer (commands + auto-behaviors) and a distribution layer (installer + npm) on top of the unchanged v1.0 engine. Full details in `FEATURES.md`.
+
 **Must have (table stakes):**
-- Episode capture with task/strategy/outcome schema
-- Cross-session persistence (learnings survive restarts)
-- Codebase scoping (project isolation)
-- Human-readable storage (Markdown)
-- Pattern retrieval at session start
-- Basic confidence tracking (observation count)
+- Slash commands for core actions — without commands, the plugin is invisible; users must remember MCP tool names
+- npm installer (`npx bayesian-it --global/--local`) — manual setup is a non-starter for distribution
+- Hooks auto-registration via installer — users cannot manually edit settings.json
+- MCP server auto-registration via installer — replaces current manual `.mcp.json` editing
+- Uninstaller (`--uninstall` flag) — required for clean removal; orphaned hooks cause errors on every session
+- Silent, non-blocking hooks — already true in v1.0; must remain true after packaging
 
 **Should have (differentiators):**
-- Bayesian confidence levels (full implementation with success/failure tracking)
-- Anti-pattern extraction (not just what worked, but what failed)
-- Playbook generation (actionable guidance, not memory dump)
-- Strategy documentation (capture the "why" not just the "what")
+- SessionStart auto-query — zero-friction value; playbook patterns injected at session start without user action
+- `/bayesian:status` command — dashboard showing episode count, pattern count, confidence distribution, last analysis
+- `/bayesian:explain` command — deep transparency into why a pattern was extracted; builds user trust
+- `/bayesian:review` command — human-in-the-loop validation of Scribe extractions
+- Plugin marketplace manifest (`.claude-plugin/plugin.json`) — enables future `claude plugin install` flow; trivially cheap to create
 
-**Defer (v2+):**
-- Automatic pattern consolidation (episodic to semantic)
-- Feedback loop integration (outcome-based confidence updates)
-- Pattern decay mechanisms
-- Uncertainty quantification
+**Defer to v2+:**
+- Auto-analyze on episode accumulation (async Stop hook) — HIGH complexity, API key dependency, documented platform reliability issues
+- Statusline integration — nice differentiator but not core to the install story
+- Cross-project pattern sharing — contradicts per-project design principle; requires confidence recalibration
+
+**Anti-features (explicitly excluded):**
+- Auto-applying patterns to behavior — "unsafe autonomy" per foundational document; patterns are suggestions, not rules
+- Full CLAUDE.md replacement at install time — destroys existing user content; use delimited section append instead
+- Complex installation wizard with interactive prompts — keep it two flags: `--global` and `--local`
 
 ### Architecture Approach
 
-The system uses a three-process architecture: Hooks (short-lived, capture episodes), MCP Server (long-running, serve playbook queries), and Scribe (background, analyze patterns). Hooks write append-only JSONL to storage and exit immediately—never block Claude Code. The MCP server lazy-loads playbook data with file-watching for updates. The Scribe process runs asynchronously (triggered by hooks or scheduled) to analyze episodes and update the playbook. A workflow adapter interface allows GSD integration while keeping the core system workflow-agnostic.
+v1.1 adds two new layers on top of the frozen v1.0 engine without touching `src/`. The user interaction layer consists of 5 Markdown slash command files and a CLAUDE.md fragment that instruct Claude to invoke existing MCP tools. The distribution layer consists of a pre-compiled CJS bundle (esbuild), a plain-JS installer, and npm package configuration. All communication between the new layers and the v1.0 engine goes through the existing MCP tool boundary (`query_playbook`, `analyze_episodes`) — no direct imports from `src/`.
 
 **Major components:**
-1. **Hook System**: Captures Claude Code events (PostToolUse, Stop), writes raw episodes to JSONL storage
-2. **MCP Server**: Exposes playbook via `query_playbook` tool; uses stdio transport, lazy-loaded cache
-3. **Storage Layer**: File-based abstraction for episodes (SQLite) and playbook (Markdown/JSON)
-4. **Scribe Process**: Background pattern analysis, Bayesian confidence updates, playbook generation
-5. **Workflow Adapter**: Interface for GSD and other workflows to enrich episode context
+1. Slash Commands (`commands/bayesian/*.md`) — 5 Markdown prompt files; instruct Claude to call existing MCP tools; no code whatsoever
+2. CLAUDE.md Fragment (`templates/CLAUDE.md.fragment`) — delimited section injected at install; instructs Claude to auto-query playbook at session start; uses `<!-- bayesian-it:start/end -->` delimiters for idempotent update and clean uninstall
+3. CJS Bundles (`hooks/dist/capture-episode.cjs`, `dist/mcp/index.cjs`) — esbuild output; self-contained, no tsx needed, ~50ms startup vs 500ms for tsx
+4. Installer Script (`bin/install.js`) — plain JavaScript (no TypeScript, no dependencies); reads-merges-writes settings.json; copies pre-compiled files; handles global/local/uninstall modes with backup before modify
+5. npm Package Config — `files` field (explicit allowlist), `bin` field (`npx bayesian-it`), `prepublishOnly` build script, `engines.node >= 18`
+
+**Key patterns:**
+- Slash commands are MCP tool wrappers — never contain business logic; instructions are probabilistic (LLM-executed), so keep them simple
+- CLAUDE.md modifications use `<!-- bayesian-it:start/end -->` delimiters for idempotent install/uninstall
+- Installer always reads-merges-writes; appends to hook arrays, never replaces; backs up before modifying
+- MCP server registered per-project in `.mcp.json` with `cwd: "${CLAUDE_PROJECT_DIR}"` — never rely on `process.cwd()` after global install
+- Hook scripts reference absolute paths written by installer, not relative paths that break across CWD changes
 
 ### Critical Pitfalls
 
-1. **Spurious Pattern Extraction** — Require 3+ independent observations before pattern elevation; use counterfactual reasoning in extraction prompts; track pattern "survival rate"
+Full details with prevention checklists in `PITFALLS.md`.
 
-2. **Context Window Poisoning** — Design for on-demand retrieval, not static injection; hard limit of 5-10 rules maximum; implement confidence-weighted selection
+1. **npm package ships internal files** — No `files` field means `.planning/`, `.claude/settings.local.json`, GSD workflows all publish. Prevention: add `files` allowlist to package.json as the very first packaging step; gate every publish on `npm pack --dry-run` output review.
 
-3. **Confidence Miscalibration** — Never trust LLM-verbalized confidence; implement outcome-based calibration; display ranges not point estimates; track predicted vs. actual success rates
+2. **`better-sqlite3` breaks user installs** — Native C++ addon fails on Node 24+, Python venv active, missing build tools; documented in WiseLibs/better-sqlite3#1367. Prevention: pin `engines.node >= 18`; document requirement prominently; test on clean Docker containers without build tools.
 
-4. **Cold Start Bootstrapping** — Pre-seed with language/framework best practices; implement progressive disclosure (only surface patterns after 5+ confirming observations); communicate "learning mode" explicitly
+3. **Installer corrupts `~/.claude/settings.json`** — Overwriting instead of merging destroys GSD hooks, permissions, and other plugin configurations. Prevention: read-merge-write pattern; append to hook arrays, never replace; backup to `settings.json.bak-bayesian-TIMESTAMP` before any write; idempotency test (install twice yields identical result).
 
-5. **Feedback Loop Amplification** — Track provenance (organic vs. suggested actions); weight organic observations higher; build explicit "this was wrong" feedback mechanism
+4. **MCP server `process.cwd()` returns wrong directory** — Global install causes MCP server to operate on wrong project, mixing episode data across projects. Prevention: pass project root via `cwd: "${CLAUDE_PROJECT_DIR}"` in `.mcp.json`; validate `.bayesian/` or `.git/` exists at resolved root before operating.
+
+5. **Hook shebang breaks after install** — Current `npx tsx` shebang adds 500ms per tool use and requires tsx installed globally; hook silently does nothing on failure. Prevention: pre-compile to CJS; invoke with `node` directly; installer writes absolute path to hook script in settings.json.
+
+6. **SessionStart hooks are platform-unreliable** — Documented Claude Code issues: don't execute on first run (issue #10997), hang on Windows (#9542), stop firing after 2.5 hours (#16047), run before plugins are loaded (#19491). Prevention: design all auto-behaviors as optional enhancements with manual slash command fallbacks; never make core functionality depend on SessionStart.
 
 ## Implications for Roadmap
 
-Based on research, suggested phase structure:
+The dependency chain is strict: content before build, build before installer, installer before publish. Phases 1 and 2 can proceed in parallel since both are pure Markdown content with no code dependencies. Phase 3 can also start in parallel since it only touches build configuration.
 
-### Phase 1: Foundation (Storage + Types + Basic Hooks)
-**Rationale:** Storage and type definitions are dependencies for everything else. Basic hooks can be built immediately after because they only need storage to write to. This phase establishes the data foundation.
-**Delivers:** Episode storage schema, file-based storage layer, PostToolUse/Stop hooks that capture raw episodes
-**Addresses:** Episode capture, cross-session persistence, codebase scoping, human-readable storage (all P1 features)
-**Avoids:** Episode boundary confusion (establish clear episode model early); technical debt from coupling storage to specific format
-**Stack:** Node.js 22, TypeScript 5.5, better-sqlite3, tsx for hooks
+### Phase 1: Slash Commands
 
-### Phase 2: Basic MCP Server + Playbook Structure
-**Rationale:** MCP server can be built in parallel with Scribe once storage exists. Start with manually-seeded playbook to validate the query interface before automation exists.
-**Delivers:** Working MCP server with `query_playbook` tool; playbook storage structure; Claude can query patterns
-**Addresses:** Pattern retrieval at session start (P1)
-**Avoids:** Context window poisoning (design retrieval-first from day one); monolithic MCP server anti-pattern
-**Stack:** @modelcontextprotocol/sdk 1.26.x, Zod 4.x
+**Rationale:** Slash commands are 5 Markdown files that wrap existing MCP tools. Zero code required. They can be written, manually tested (by copying to `~/.claude/commands/bayesian/`), and iterated immediately. Creates visible, user-facing value before any packaging work begins. All 5 commands depend only on existing v1.0 MCP tools which are already working.
 
-### Phase 3: Workflow Adapter + Hook Enrichment
-**Rationale:** Once basic capture and query work, enrich episodes with workflow context. GSD adapter is first-class but interface allows other workflows.
-**Delivers:** Workflow adapter interface, GSD adapter implementation, enriched episode capture
-**Implements:** Workflow adapter architecture pattern
-**Addresses:** Strategy documentation (P2) via workflow context
+**Delivers:** `/bayesian:status`, `/bayesian:query`, `/bayesian:analyze`, `/bayesian:explain`, `/bayesian:review` in `commands/bayesian/`
 
-### Phase 4: Scribe Analysis Engine
-**Rationale:** Requires solid episode data to analyze. This is where the Bayesian learning happens—must have good data flowing first.
-**Delivers:** Pattern extraction, confidence calculation, playbook generation
-**Addresses:** Basic confidence tracking (P1), Bayesian confidence levels (P2), anti-pattern extraction (P2), playbook generation (P2)
-**Avoids:** Spurious pattern extraction (build counterfactual reasoning in); confidence miscalibration (track outcomes from start)
-**Stack:** @anthropic-ai/claude-agent-sdk 0.2.x for LLM analysis
+**Addresses:** "Slash commands for core actions" (table stakes), closes the "plugin is invisible without commands" gap
 
-### Phase 5: Integration + Cold Start Mitigation
-**Rationale:** End-to-end testing after all components exist. Cold start mitigation requires understanding what patterns are actually useful from Phase 4 learnings.
-**Delivers:** End-to-end working system; pre-seeded patterns; progressive disclosure UX
-**Addresses:** Cold start bootstrapping (defer pattern surfacing until 5+ observations)
-**Avoids:** Cold start abandonment (communicate learning state)
+**Avoids:** Business logic in command files (anti-pattern — LLM execution is probabilistic); hardcoded absolute paths (use `$ARGUMENTS` and MCP tool calls only, no file references)
 
-### Phase 6: Feedback Mechanisms + Maintenance
-**Rationale:** Feedback loops and staleness handling are enhancements that require a working system to improve.
-**Delivers:** Explicit feedback collection, provenance tracking, pattern decay, staleness detection
-**Addresses:** Feedback loop integration (P3), pattern decay (P3)
-**Avoids:** Feedback loop amplification (tag by provenance); knowledge drift (implement decay)
+**Research flag:** Well-documented pattern (official Claude Code slash commands docs + GSD 31-command reference). Skip `/gsd:research-phase`.
+
+### Phase 2: CLAUDE.md Auto-Behavior Fragment
+
+**Rationale:** Parallel with Phase 1. The CLAUDE.md fragment is pure content — one Markdown template file. It defines the session-start auto-query behavior that makes bayesian-it feel "always on." Creating it now, before the installer exists, allows manual testing (copy-paste into project CLAUDE.md to validate that Claude actually queries the playbook at session start).
+
+**Delivers:** `templates/CLAUDE.md.fragment` with `<!-- bayesian-it:start/end -->` delimiters; instructs Claude to auto-query playbook at session start with `min_confidence=high` and silently incorporate results
+
+**Addresses:** "Auto-query playbook at session start" (differentiator), zero-effort value delivery
+
+**Avoids:** Full CLAUDE.md replacement (anti-pattern); context budget overrun (keep fragment under 500 chars of inline instructions; reference MCP tool, not inline patterns)
+
+**Research flag:** Well-documented. Standard CLAUDE.md injection pattern. Skip `/gsd:research-phase`.
+
+### Phase 3: Build Pipeline
+
+**Rationale:** Must come after Phases 1-2 (artifacts to include) and before the installer (which copies the built outputs). This phase is purely build configuration: add esbuild, write `scripts/build-hooks.js`, update `package.json` with `files` field and `prepublishOnly` script, configure esbuild to bundle hook and MCP entry points into CJS, verify bundles execute correctly.
+
+**Delivers:** `hooks/dist/capture-episode.cjs` (pre-compiled hook, ~50ms startup), `dist/mcp/index.cjs` (pre-compiled MCP server), `package.json` `files` allowlist configured and verified with `npm pack --dry-run`, `prepublishOnly` build automation
+
+**Addresses:** Hook startup performance (eliminates 500ms tsx overhead), tsx runtime elimination, package content control
+
+**Avoids:** Bundling `better-sqlite3` (must be listed as `external` in esbuild config — native addon cannot be inlined); shipping internal project files (add `files` field before anything else); ESM/CJS confusion (compile to `format: 'cjs'` explicitly with `platform: 'node'`)
+
+**Research flag:** Well-documented. esbuild docs are definitive; GSD's `scripts/build-hooks.js` is the direct reference. Skip `/gsd:research-phase`.
+
+### Phase 4: npm Installer
+
+**Rationale:** The installer copies outputs from Phases 1-3 to the user's `.claude/` directory. Must come after all artifacts exist. This is the riskiest phase — it modifies shared system files (settings.json, .mcp.json, CLAUDE.md). Requires the most careful testing: read-merge-write for settings.json, idempotency on second run, correct behavior for both `--global` and `--local` modes, clean `--uninstall`.
+
+**Delivers:** `bin/install.js` (plain JavaScript, no deps, no TypeScript); `--global`, `--local`, `--uninstall` flag handling; hooks.json merging (append, not replace); `.mcp.json` merging; CLAUDE.md fragment injection; `.bayesian/` directory initialization on first install; VERSION file for update detection; `.gitignore` entry for `.bayesian/`
+
+**Addresses:** "npm installer" (table stakes), "Hooks auto-registration" (table stakes), "MCP server auto-registration" (table stakes), "Uninstaller" (table stakes)
+
+**Avoids:** settings.json corruption (read-merge-write + backup to `settings.json.bak-bayesian-TIMESTAMP`); wrong MCP cwd (use `${CLAUDE_PROJECT_DIR}` in generated `.mcp.json`); no-uninstall orphans (implement `--uninstall` from the start); non-idempotent installs (running installer twice must produce identical settings)
+
+**Research flag:** No `/gsd:research-phase` needed, but implementer should study GSD's installer source (`~/.claude/get-shit-done/bin/`) before writing code — edge cases for settings merging are numerous and the GSD source is the definitive reference.
+
+### Phase 5: npm Package Configuration and Distribution
+
+**Rationale:** Final packaging, documentation update, and publication. Depends on all previous phases being complete and tested end-to-end. Includes `package.json` `bin` field, `files` field final verification, `engines` constraint, `prepublishOnly` script wiring, README update for npm install flow, and `.claude-plugin/plugin.json` plugin manifest (trivially cheap to create alongside, enables future marketplace distribution).
+
+**Delivers:** Published `bayesian-it@1.1.0` npm package; working `npx bayesian-it --global` on a clean machine; `.claude-plugin/plugin.json` plugin manifest; updated README with installation instructions; verified `npm pack --dry-run` output as publish gate
+
+**Addresses:** npm distribution (table stakes), plugin marketplace enablement (differentiator, cheap to add)
+
+**Avoids:** Publishing internal files (Pitfall 1 — `npm pack --dry-run` verification before every publish); native module failures (Pitfall 2 — document in README, pin `engines.node >= 18`)
+
+**Research flag:** Well-documented (npm docs + Claude Code plugin docs). Skip `/gsd:research-phase`. Run `npm pack --dry-run` and test `npx bayesian-it --global` on a clean Docker container as pre-publish verification.
 
 ### Phase Ordering Rationale
 
-- **Storage before everything**: All components depend on persisting and reading data. This is the true foundation.
-- **Hooks before MCP**: Hooks generate data; MCP consumes it. Can test MCP with seeded data, but hooks should work first.
-- **Adapters after basic hooks**: Don't over-engineer until basic capture works. Adapters enrich, not enable.
-- **Scribe after data flows**: Pattern extraction is useless without good episode data. Timing also allows learning from early hook/storage issues.
-- **Feedback last**: This is refinement. Need a working system to know what feedback to collect.
-
-The build order aligns with the architecture research recommendation: Storage+Types (P1) -> Basic Hooks (P2) -> MCP Server (P3) -> Adapter Interface (P4) -> Integrate Adapters (P5) -> Scribe (P6) -> Integration (P7). I've compressed this into 6 phases for roadmap manageability.
+- **Content before code:** Slash commands and CLAUDE.md fragment are pure Markdown — fastest to write and easiest to manually test. They validate the UX before any build/install work begins.
+- **Build before distribute:** The installer copies pre-compiled CJS artifacts. Those artifacts must exist and be verified working before the installer can reference them.
+- **Installer before publish:** The npm package is only ready once the installer works correctly in both global and local modes.
+- **Parallelization:** Phases 1 and 2 can run in parallel (both pure content, zero code dependencies). Phase 3 (build pipeline) can also start in parallel with 1-2 since it only touches build configuration, not command content.
+- **Risk isolation:** The installer (Phase 4) is isolated as its own phase because it is the riskiest piece — it modifies shared system files. Keeping it separate allows focused testing of the read-merge-write logic.
 
 ### Research Flags
 
-Phases likely needing deeper research during planning:
-- **Phase 4 (Scribe):** Pattern extraction is the novel part with sparse documentation. Needs research on Bayesian update algorithms, counterfactual reasoning prompts, and calibration techniques.
-- **Phase 6 (Feedback):** Provenance tracking and decay mechanisms are research-level problems. Review Mem0 implementation for reference.
+**Standard patterns — skip `/gsd:research-phase`:**
+- Phase 1 (Slash Commands) — official Claude Code slash commands docs are comprehensive; GSD provides 31 working examples
+- Phase 2 (CLAUDE.md Fragment) — straightforward content authoring with clear delimiter pattern
+- Phase 3 (Build Pipeline) — esbuild docs + GSD's `scripts/build-hooks.js` are definitive references
+- Phase 5 (npm Package) — npm docs + Claude Code plugin manifest docs cover everything
 
-Phases with standard patterns (skip research-phase):
-- **Phase 1 (Foundation):** Well-documented—Claude Code hooks, better-sqlite3, file storage are all standard patterns.
-- **Phase 2 (MCP Server):** MCP SDK has excellent documentation and examples. Standard server pattern.
-- **Phase 3 (Adapters):** Classic adapter pattern; GSD file structures are known.
+**Requires careful implementation — use GSD source as the research:**
+- Phase 4 (Installer) — no `/gsd:research-phase` needed, but implementer should study GSD's installer source (`~/.claude/get-shit-done/bin/`) before writing code; settings merging edge cases are numerous
+
+**Deferred features — validate platform reliability before implementing:**
+- Auto-analyze Stop hook — HIGH complexity + documented SessionStart/Stop hook reliability issues (issues #10997, #9542, #16047, #19491); not included in v1.1 phases; add as Phase 6 only after SessionStart platform issues are resolved upstream
 
 ## Confidence Assessment
 
 | Area | Confidence | Notes |
 |------|------------|-------|
-| Stack | HIGH | Based on official Claude Code, MCP SDK, and Agent SDK documentation |
-| Features | MEDIUM | Based on competitor analysis and research papers; user expectations inferred from Claude Code Session Memory patterns |
-| Architecture | MEDIUM | Hooks and MCP well-documented; Scribe/analysis patterns are novel combinations |
-| Pitfalls | MEDIUM | Synthesized from multiple research papers and domain analysis; specific to this domain |
+| Stack | HIGH | Verified against GSD package.json (inspected locally), official Claude Code docs, existing v1.0 codebase. esbuild choice is definitive. |
+| Features | HIGH | Official Claude Code docs for command/skill format verified 2026-02-18. GSD reference implementation inspected locally (`~/.claude/get-shit-done/`). |
+| Architecture | HIGH | Based on direct inspection of installed GSD plugin, official Claude Code docs, and existing v1.0 source. Layer separation is clear. |
+| Pitfalls | HIGH | Most pitfalls sourced from real Claude Code GitHub issues with reproductions. better-sqlite3 risk documented in WiseLibs/better-sqlite3#1367. |
 
-**Overall confidence:** MEDIUM
+**Overall confidence:** HIGH
 
-The integration points (hooks, MCP) are high-confidence, but the learning system itself (pattern extraction, confidence calibration) is novel with limited precedent.
+The research is grounded in official documentation, a locally-installed reference implementation (GSD), and real GitHub issue reports — not inference. The main uncertainties are platform-specific (hook reliability on Windows, better-sqlite3 on Node 24+) rather than design uncertainties.
 
 ### Gaps to Address
 
-- **Bayesian update algorithm specifics:** Research identified the need but not the exact implementation. Phase 4 planning should research Beta distributions, Thompson Sampling, or simpler observation counting.
-- **Counterfactual reasoning prompts:** Need to develop and test extraction prompts that ask "would outcome differ without this action" during Phase 4 implementation.
-- **Episode boundary heuristics:** Research flags this as critical but doesn't specify thresholds. Collect data in Phase 1, tune heuristics in Phase 4.
-- **Pre-seeding strategy:** What patterns to pre-seed for cold start? Defer to Phase 5 planning after seeing real extraction results.
-- **Playbook retrieval vs. injection:** Research strongly recommends retrieval-first, but exact relevance scoring approach needs Phase 2 planning research.
+- **`better-sqlite3` on Node 24+:** No clean solution for v1.1. Mitigation is documentation and `engines` field. If install failure rate is high post-launch, evaluate Node.js built-in SQLite (`node:sqlite`, available as experimental in Node 22.5+) as a migration path for v1.2.
+
+- **SessionStart hook reliability:** Documented platform issues (Windows hang, 2.5-hour timeout, first-run failure) mean auto-behaviors cannot be guaranteed. Designed as enhancements with manual fallbacks, but the user experience when auto-behaviors silently fail needs documentation clarity.
+
+- **Installer idempotency edge cases:** The read-merge-write pattern is specified but not yet validated against all real-world settings.json configurations (GSD + claude-mem + user custom hooks all present simultaneously). Plan explicit integration test cases before Phase 4 execution.
+
+- **Plugin marketplace vs. npm as primary path:** Both paths are validated, but the Claude Code marketplace ecosystem is newer. For v1.1, npm is primary; marketplace manifest is a cheap add-on. If marketplace adoption grows, v1.2 can promote it.
 
 ## Sources
 
 ### Primary (HIGH confidence)
-- [Claude Code Plugins Docs](https://code.claude.com/docs/en/plugins) — Plugin structure, manifest format
-- [Claude Code Hooks Reference](https://code.claude.com/docs/en/hooks) — Hook events, JSON schemas, decision control
-- [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) — v1.26.0, tool definitions, transport
-- [Claude Agent SDK TypeScript](https://github.com/anthropics/claude-agent-sdk-typescript) — v0.2.39, LLM analysis patterns
-- [Context Rot Research](https://research.trychroma.com/context-rot) — Context window limitations, retrieval-first design
-- [LLM Confidence Calibration](https://arxiv.org/html/2502.11028v1) — Calibration methods, overconfidence patterns
+
+- [Claude Code Plugins Reference](https://code.claude.com/docs/en/plugins-reference) — Plugin manifest schema, CLAUDE_PLUGIN_ROOT, component directories, caching
+- [Claude Code Slash Commands](https://code.claude.com/docs/en/slash-commands) — Command file format, YAML frontmatter, argument-hint, disable-model-invocation, namespacing
+- [Claude Code Hooks Reference](https://code.claude.com/docs/en/hooks) — All hook events, async hooks, additionalContext, stdin JSON schema, exit codes
+- [Claude Code Plugin Marketplaces](https://code.claude.com/docs/en/plugin-marketplaces) — marketplace.json, npm/github source types
+- [Claude Code MCP Configuration](https://code.claude.com/docs/en/mcp) — .mcp.json per-project MCP server registration
+- GSD plugin locally installed (`~/.claude/get-shit-done/`) — package.json, bin/gsd-tools.cjs (189KB esbuild bundle), commands/gsd/*.md (31 commands), hooks/ — direct inspection of v1.20.4
 
 ### Secondary (MEDIUM confidence)
-- [Claude Code Memory Docs](https://code.claude.com/docs/en/memory) — Session Memory patterns, competitor baseline
-- [Mem0 Platform](https://mem0.ai/) — Memory layer features, decay mechanisms
-- [arXiv: Agentic Memory](https://arxiv.org/abs/2601.01885) — Episodic/semantic/procedural memory taxonomy
-- [The 80% Problem in Agentic Coding](https://addyo.substack.com/p/the-80-problem-in-agentic-coding) — Agentic coding failure modes
-- [better-sqlite3 GitHub](https://github.com/WiseLibs/better-sqlite3) — Sync SQLite for Node.js
 
-### Tertiary (LOW confidence)
-- [Awesome Claude Code Plugins](https://github.com/ccplugins/awesome-claude-code-plugins) — Plugin patterns, needs validation
-- [claude-mem GitHub](https://github.com/thedotmack/claude-mem) — Third-party reference implementation
+- [get-shit-done-cc on npm](https://www.npmjs.com/package/get-shit-done-cc) — Install/uninstall flags, global/local modes
+- [Awesome Claude Code](https://github.com/hesreallyhim/awesome-claude-code) — Community plugin ecosystem patterns
+
+### Issue Tracker (HIGH confidence — real bug reports with reproductions)
+
+- [SessionStart hooks don't execute on first run #10997](https://github.com/anthropics/claude-code/issues/10997)
+- [SessionStart hooks hang on Windows #9542](https://github.com/anthropics/claude-code/issues/9542)
+- [Hooks stop firing after 2.5 hours #16047](https://github.com/anthropics/claude-code/issues/16047)
+- [SessionStart hooks run before plugins load #19491](https://github.com/anthropics/claude-code/issues/19491)
+- [Plugin lifecycle hooks unimplemented #11240](https://github.com/anthropics/claude-code/issues/11240)
+- [better-sqlite3 CLI distribution issues #1367](https://github.com/WiseLibs/better-sqlite3/issues/1367)
 
 ---
-*Research completed: 2026-02-13*
+*Research completed: 2026-02-18*
 *Ready for roadmap: yes*

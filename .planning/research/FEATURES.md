@@ -1,179 +1,271 @@
-# Feature Research
+# Feature Landscape: v1.1 Plugin Distribution & UX
 
-**Domain:** Agentic Coding Learning/Memory Systems
-**Researched:** 2026-02-13
-**Confidence:** MEDIUM
+**Domain:** Claude Code plugin distribution, slash commands, auto-behaviors, npm packaging
+**Researched:** 2026-02-18
+**Confidence:** HIGH (based on official Claude Code docs + verified GSD reference implementation)
 
-## Feature Landscape
+## Table Stakes
 
-### Table Stakes (Users Expect These)
+Features users expect when a Claude Code plugin ships as an installable package. Missing any of these makes the product feel like source code, not a plugin.
 
-Features users assume exist. Missing these = product feels incomplete.
+| Feature | Why Expected | Complexity | Depends On |
+|---------|--------------|------------|------------|
+| **Slash commands for core actions** | GSD has 31 commands. Claude Code's plugin system expects `commands/` or `skills/` directories. Users expect to type `/bayesian:something` and get results. Without commands, the plugin is invisible -- users must remember MCP tool names. | LOW | Existing MCP tools (query_playbook, analyze_episodes) |
+| **npm installer** | Users expect `npx bayesian-it` to work. GSD uses `npx get-shit-done-cc --global`. Manual setup (clone repo, edit .mcp.json, edit settings.json, add hooks) is a non-starter for distribution. | MEDIUM | Package.json restructure, bin entry, install script |
+| **Hooks configuration via installer** | PostToolUse + Stop hooks for episode capture must be configured automatically. Users should not manually edit settings.json. GSD's installer handles hooks.json, .mcp.json, and commands/ directory setup. | LOW | npm installer |
+| **MCP server auto-registration** | The bayesian-playbook MCP server must be registered in .mcp.json automatically during install. Currently requires manual configuration pointing to the source repo path. | LOW | npm installer |
+| **Global and local install modes** | GSD supports `--global` (to `~/.claude/`) and `--local` (to `./.claude/`). Users need both: global for personal use across projects, local for team-shared configuration. | MEDIUM | npm installer |
+| **Silent, non-blocking hooks** | Hooks must never block Claude Code, even on errors. Current implementation already does this (`catch {}` + `process.exit(0)`). Must remain true after packaging. | LOW | Already built in v1.0 |
+| **Uninstaller** | GSD supports `--uninstall` to cleanly remove hooks, commands, MCP config. Users expect to be able to remove a plugin without manual cleanup. | LOW | npm installer |
+| **Documentation (README + usage guide)** | Users need to know what the plugin does, how to install, and how to use it. README already exists but needs updating for npm install flow. | LOW | None |
 
-| Feature | Why Expected | Complexity | Notes |
-|---------|--------------|------------|-------|
-| **Episode Capture** | Users expect the system to actually record what happens during coding sessions. Without this, there's nothing to learn from. | MEDIUM | Must capture: task description, strategy taken, key decisions, outcome (success/failure). Storage format matters for downstream analysis. |
-| **Cross-Session Persistence** | The "goldfish memory" problem is the #1 user complaint with AI assistants. Users expect learnings to survive session restarts. | LOW | File-based storage (CLAUDE.md style) is proven. DB adds complexity without clear benefit for single-user systems. |
-| **Pattern Retrieval at Session Start** | Users expect relevant past learnings to be injected into new sessions. Claude Code's Session Memory sets this expectation. | MEDIUM | Challenge: determining relevance without flooding context. First 200 lines of CLAUDE.md is Claude Code's approach. |
-| **Manual Memory Addition** | Users expect ability to explicitly tell the system "remember this". Claude's `/remember` command sets this baseline. | LOW | Simple append to storage. The complexity is in integration with existing patterns. |
-| **Codebase Scoping** | Memory must be project-specific. Users expect different projects to have different learned patterns. | LOW | Directory-based isolation (e.g., `.claude/projects/<project>/memory/`) is the established pattern. |
-| **Human-Readable Storage** | Users expect to be able to read, edit, and version-control what the system "knows". Opaque databases are rejected. | LOW | Markdown files are the ecosystem standard. Enables git versioning, manual editing, and transparency. |
+## Differentiators
 
-### Differentiators (Competitive Advantage)
+Features that make bayesian-it stand out from other Claude Code plugins and memory systems. Not expected, but valued.
 
-Features that set the product apart. Not required, but valuable.
+| Feature | Value Proposition | Complexity | Depends On |
+|---------|-------------------|------------|------------|
+| **Auto-query playbook at session start** | Zero-friction value delivery. User starts a session and immediately gets high-confidence patterns injected into context via a SessionStart hook. No manual `/bayesian:query` needed. This is the "it just works" moment. | MEDIUM | SessionStart hook, query_playbook MCP tool |
+| **Auto-analyze when episodes accumulate** | System gets smarter without user action. A Stop hook checks episode count since last analysis and triggers Scribe when threshold is reached. Users see new patterns appearing in their playbook without ever running `/bayesian:analyze`. | HIGH | Stop hook, analyze_episodes MCP tool, threshold logic, ANTHROPIC_API_KEY availability |
+| **`/bayesian:status` command** | Dashboard-like overview: episode count, pattern count (learned vs pre-seeded), learning mode status, last analysis timestamp, playbook health. No other memory plugin shows you "how much has the system learned about your project?" | LOW | Episode store count, playbook store queries |
+| **`/bayesian:explain` command** | Explain what a specific pattern means, why it was extracted, and what evidence supports it. Deep transparency -- the user can interrogate any playbook entry. Unique to Bayesian approach. | LOW | Playbook store, pattern metadata |
+| **`/bayesian:review` command** | Let user review and validate patterns the Scribe extracted. Accept, reject, or modify patterns with human oversight. Closes the human-in-the-loop gap from the foundational document. | MEDIUM | Playbook store read/write, user interaction flow |
+| **Plugin marketplace distribution** | Claude Code now has a formal plugin system with `.claude-plugin/plugin.json` manifests and marketplace.json. Publishing to a marketplace enables `claude plugin install bayesian@marketplace` -- one command install without npm at all. | LOW | Plugin manifest creation, marketplace listing |
+| **Statusline integration** | GSD shows context usage and current task in Claude Code's statusline. Bayesian-it could show learning status (e.g., "12 patterns / 47 episodes") at a glance. | LOW | statusLine config in settings.json, stdout script |
 
-| Feature | Value Proposition | Complexity | Notes |
-|---------|-------------------|------------|-------|
-| **Bayesian Confidence Levels** | Most systems treat all memories as equally valid. Explicit confidence levels (HIGH/MEDIUM/LOW) with evidence tracking distinguish patterns that worked once vs. many times. This is YOUR core value proposition. | MEDIUM | Requires tracking: observation count, success rate, recency. Update on each new observation. Display confidence in playbook entries. |
-| **Pattern + Anti-Pattern Extraction** | Systems typically only capture "what worked". Capturing "what failed and why" is equally valuable. Prevents repeating mistakes. | MEDIUM | Requires outcome labeling (success/failure). Anti-patterns need: failure description, why it failed, what to do instead. |
-| **Automatic Pattern Consolidation** | Episodic memories (specific events) consolidate into semantic knowledge (general patterns) over time. Reduces storage bloat, improves retrieval. | HIGH | Research concept from AgeMem and Mem0. Requires: similarity detection, pattern merging, source tracking. |
-| **Playbook Generation** | Natural-language documentation of "how to work in THIS codebase" that evolves from observations. Not just memory storage but actionable guidance. | MEDIUM | Your stated core value. Differentiation: other tools store memories, you generate actionable guidance with confidence levels. |
-| **Strategy Documentation** | Recording not just what was done but the reasoning/strategy behind it. Enables learning from the "why" not just the "what". | MEDIUM | Episode schema must include strategy field. Extraction prompts must ask "why did you approach it this way?" |
-| **Feedback Loop Integration** | System learns from whether its suggestions worked. If playbook guidance led to success, increase confidence. If it failed, decrease or add anti-pattern. | HIGH | Requires: tracking which playbook entries were used, outcome observation, confidence adjustment algorithm. |
-| **Uncertainty Quantification** | Explicitly acknowledging "I don't know enough about X yet" rather than giving confident-sounding bad advice. Distinguishes epistemic (need more data) vs aleatoric (inherently unpredictable) uncertainty. | MEDIUM | Research shows LLMs are "overconfident". Differentiator: system that admits uncertainty is more trustworthy. |
-| **Pattern Decay** | Information that hasn't been reinforced or accessed becomes less prominent over time. Prevents stale patterns from polluting recommendations. | MEDIUM | Mem0 implements this. Requires: access timestamps, decay scoring, archival/deletion of stale entries. |
+## Anti-Features
 
-### Anti-Features (Commonly Requested, Often Problematic)
+Features to explicitly NOT build in v1.1. Some are tempting but premature; others conflict with design principles.
 
-Features that seem good but create problems.
+| Anti-Feature | Why Avoid | What to Do Instead |
+|--------------|-----------|-------------------|
+| **Auto-apply patterns to behavior** | The foundational document warns against "unsafe autonomy." Patterns should be _suggestions_ Claude considers, not hard rules that modify behavior. Auto-applying creates silent failures when patterns are wrong. | Inject patterns as context at session start. Claude reads and considers them but retains agency. Mark as "recommendations" not "rules." |
+| **SessionStart playbook injection via CLAUDE.md** | Tempting because CLAUDE.md is auto-loaded. But CLAUDE.md modifications are visible to users and may conflict with existing content. Also, CLAUDE.md can't be dynamically filtered. | Use a SessionStart hook that calls query_playbook and returns additionalContext. Dynamically filters to high-confidence patterns. Does not modify files. |
+| **Interactive slash command menus** | Claude Code slash commands are prompt-based, not interactive TUIs. You cannot build multi-step interactive flows within a single command. GSD commands route to workflows but each is a single prompt injection. | Each command is a single, focused prompt. If multi-step interaction is needed, the command prompt instructs Claude to ask follow-up questions. |
+| **Custom CLI binary** | Building a standalone `bayesian` CLI adds complexity. The plugin lives inside Claude Code; it should use Claude Code's extension mechanisms (commands, hooks, MCP). | Use `npx bayesian-it` only for install/uninstall. All runtime interaction via Claude Code slash commands and MCP tools. |
+| **Cross-project pattern sharing** | Tempting for v1.1 but contradicts core value proposition ("what works in YOUR codebase"). Cross-project patterns would require confidence recalibration and risk importing irrelevant guidance. | Per-project only. Document the design decision. Consider opt-in pattern migration in v2. |
+| **Automatic CLAUDE.md injection** | Modifying the user's CLAUDE.md to add bayesian-it instructions. This is intrusive and may conflict with existing content from other plugins or user preferences. | Use the plugin's own commands/skills system. Plugin descriptions are loaded into Claude's context automatically. |
+| **Complex installation wizard** | GSD keeps install simple: `npx get-shit-done-cc --global`. No interactive prompts during install. bayesian-it should do the same. | Two modes: `npx bayesian-it --global` and `npx bayesian-it --local`. That's it. |
 
-| Feature | Why Requested | Why Problematic | Alternative |
-|---------|---------------|-----------------|-------------|
-| **"Remember Everything"** | Users think more data = better learning. | Context flooding degrades LLM performance. Research shows "sometimes less context produces better results." Storage bloat, slow retrieval, irrelevant pattern injection. | Intelligent filtering: priority scoring, relevance gating, decay mechanisms. Quality over quantity. |
-| **Real-time Learning** | Users want instant adaptation. | Creates feedback loops where early (potentially wrong) observations immediately influence behavior. No time for validation. Allows "memory poisoning" attacks. | Batch consolidation: accumulate observations, consolidate periodically (daily/weekly), require multiple observations before high confidence. |
-| **Cross-Project Learning** | Users want patterns from project A to help in project B. | Codebases are different. What works in one project may be wrong in another. This is the opposite of your core value ("what works in YOUR codebase"). | Explicit pattern migration: user manually promotes a pattern from project-specific to global, with clear labeling of its origin. |
-| **Automatic Behavior Modification** | Users want the agent to automatically apply learned patterns. | Removes user control. What if the pattern is wrong? What if context is different? "Unsafe autonomy" is a documented anti-pattern. | Suggestions with confidence: present patterns as recommendations with confidence levels, let user accept/reject/modify. |
-| **Complex Knowledge Graphs** | Seems sophisticated and capable. | Complexity without clear benefit for the use case. Simple file-based storage handles the playbook use case. Graphs add query complexity, storage overhead, harder debugging. | Start with structured Markdown. Migrate to graphs only if specific graph-query needs emerge. |
-| **Cloud Sync** | Users want cross-device access. | Security/privacy concerns (code patterns are sensitive). Adds infrastructure complexity. Conflicts with "distribution-focused" (others install) model. | Local-first with optional user-managed sync (git, Dropbox). Not your problem to solve. |
-| **Fine-Tuning the Model** | Seems like the "right" way to teach an LLM. | Requires massive data, compute, and expertise. Loses generalization. Can't be done by end users. Contradicts "distribution-focused" model. | Context injection: playbook in system prompt is sufficient, proven, and user-controllable. |
+## Feature Specifications
+
+### Slash Commands (5 total)
+
+All commands live in `commands/` directory (or `skills/` for the newer format). They are Markdown files with YAML frontmatter. The plugin name prefix (`bayesian:`) comes from the plugin name in `plugin.json` when distributed as a plugin, or from the directory name when using `~/.claude/commands/bayesian/`.
+
+#### `/bayesian:status`
+
+**Purpose:** Show learning system health and statistics.
+**Complexity:** LOW
+**Depends on:** EpisodeStore.count(), PlaybookStore.findRelevant(), scribe_runs table
+**Frontmatter:**
+```yaml
+name: bayesian:status
+description: Show bayesian-it learning system status and statistics
+disable-model-invocation: true
+```
+**Output:** Episode count, pattern count (learned vs pre-seeded), learning mode, last analysis timestamp, days since install, patterns per confidence tier.
+
+#### `/bayesian:analyze`
+
+**Purpose:** Manually trigger Scribe episode analysis.
+**Complexity:** LOW (wraps existing analyze_episodes MCP tool)
+**Depends on:** analyze_episodes MCP tool, ANTHROPIC_API_KEY
+**Frontmatter:**
+```yaml
+name: bayesian:analyze
+description: Analyze accumulated episodes and extract new patterns
+disable-model-invocation: true
+```
+**Note:** This is essentially a user-friendly wrapper around the existing MCP tool call with a formatted prompt that explains what's happening.
+
+#### `/bayesian:query`
+
+**Purpose:** Query the playbook for specific patterns.
+**Complexity:** LOW (wraps existing query_playbook MCP tool)
+**Depends on:** query_playbook MCP tool
+**Frontmatter:**
+```yaml
+name: bayesian:query
+description: Query the playbook for patterns relevant to your current task
+argument-hint: "[context-type or topic]"
+```
+**Note:** Unlike status, this one should allow model invocation -- Claude should be able to query the playbook on its own when relevant.
+
+#### `/bayesian:review`
+
+**Purpose:** Review and validate extracted patterns with human oversight.
+**Complexity:** MEDIUM
+**Depends on:** PlaybookStore read + write capability
+**Frontmatter:**
+```yaml
+name: bayesian:review
+description: Review patterns and provide human feedback to improve the playbook
+disable-model-invocation: true
+```
+**Interaction:** Claude reads patterns, presents them for review, and the user can accept, reject, or suggest modifications. Claude then updates the pattern Markdown files.
+
+#### `/bayesian:explain`
+
+**Purpose:** Deep-dive explanation of a specific pattern or the system overall.
+**Complexity:** LOW
+**Depends on:** PlaybookStore, pattern metadata
+**Frontmatter:**
+```yaml
+name: bayesian:explain
+description: Explain a pattern, the learning system, or how confidence works
+argument-hint: "[pattern-name or 'system' or 'confidence']"
+```
+
+### Auto-Behaviors (2 total)
+
+#### Session-Start Playbook Injection
+
+**Mechanism:** SessionStart hook (command type)
+**What it does:** On session start, queries playbook for high-confidence patterns and returns them as `additionalContext` in the hook's JSON output. Claude sees the patterns as context but they don't appear in CLAUDE.md.
+**Complexity:** MEDIUM
+**Key design decisions:**
+- Filter to `min_confidence: 'high'` and `causation_filter: 'exclude_spurious'` to avoid flooding context
+- Limit to 5-10 patterns maximum to stay within context budgets
+- Include learning_status message so Claude knows the system's maturity level
+- Script must complete in under 5 seconds (SessionStart hook timeout)
+- On first run (no DB), gracefully return empty context or seed patterns only
+
+**Implementation:** Node.js script that opens the SQLite DB, queries the markdown playbook store, formats results, and outputs JSON with `additionalContext` field.
+
+#### Auto-Analyze on Episode Accumulation
+
+**Mechanism:** Stop hook (command type, async: true)
+**What it does:** After each session stop, checks if enough unanalyzed episodes have accumulated since the last Scribe run. If threshold is reached and ANTHROPIC_API_KEY is available, triggers analysis in the background.
+**Complexity:** HIGH
+**Key design decisions:**
+- Threshold: 20 unanalyzed episodes (configurable via environment variable)
+- Must be async to avoid blocking Claude Code shutdown
+- Must check ANTHROPIC_API_KEY availability before attempting analysis
+- Must handle concurrent access to SQLite safely (WAL mode already enabled)
+- Should log to stderr, not stdout, to avoid polluting hook output
+- Failure must be silent -- user should not see errors if API key is missing or API call fails
+- Rate limit: no more than one auto-analysis per 24 hours
+
+**Implementation:** Node.js script that checks scribe_runs table for last run, counts episodes since, and spawns analysis if threshold met. Uses async hook (`"async": true`) so it does not block the session.
+
+### npm Installer
+
+**Binary:** `npx bayesian-it`
+**Flags:** `--global` / `-g`, `--local` / `-l`, `--uninstall`
+**Complexity:** MEDIUM
+
+**Install actions (mirroring GSD):**
+1. Copy `commands/` directory to target (global: `~/.claude/commands/bayesian/`, local: `.claude/commands/bayesian/`)
+2. Copy `hooks/` scripts to target
+3. Merge hook configuration into settings.json (PostToolUse, Stop, SessionStart hooks)
+4. Add MCP server entry to .mcp.json (bayesian-playbook server)
+5. Create `.bayesian/` directory and run seed if first install
+6. Add `.bayesian/` to .gitignore
+7. Print success message with next steps
+
+**Uninstall actions:**
+1. Remove `commands/bayesian/` directory
+2. Remove bayesian-it hooks from settings.json
+3. Remove bayesian-playbook from .mcp.json
+4. Leave `.bayesian/` data intact (user's learned data is valuable)
+
+**Key consideration:** The MCP server command must point to the installed package location, not a dev source tree. In npm distribution, this means `npx bayesian-it-server` or a bundled entry point, not `npx tsx src/mcp/index.ts`.
+
+### Plugin Marketplace Distribution (alternative to npm)
+
+**Complexity:** LOW (additive, not blocking)
+**Manifest:** `.claude-plugin/plugin.json`
+**Components:** commands/, hooks/hooks.json, .mcp.json
+
+Claude Code's plugin system can distribute all components natively. A `marketplace.json` in a GitHub repo enables `claude plugin install bayesian@marketplace-name`. This is complementary to npm install -- both can coexist.
+
+**Advantage over npm:** Native to Claude Code. No npm install needed. Automatic updates via marketplace. Version management via plugin.json.
+**Disadvantage vs npm:** Requires user to add marketplace first. Newer ecosystem, less established than npm.
+
+**Recommendation:** Build both. The plugin manifest is trivially cheap to create and enables future marketplace distribution. npm remains the primary install path for v1.1.
 
 ## Feature Dependencies
 
 ```
-[Episode Capture]
+[Existing v1.0 core]
+    |
+    +-- query_playbook MCP tool ──> /bayesian:query command
+    |                            ──> /bayesian:status command
+    |                            ──> SessionStart auto-injection hook
+    |
+    +-- analyze_episodes MCP tool ──> /bayesian:analyze command
+    |                              ──> Stop auto-analyze hook
+    |
+    +-- PlaybookStore ──> /bayesian:review command
+    |                  ──> /bayesian:explain command
+    |
+    +-- EpisodeStore ──> /bayesian:status command
     |
     v
-[Cross-Session Persistence] ──> [Pattern Retrieval at Session Start]
-    |
-    +──> [Manual Memory Addition]
-    |
-    v
-[Pattern + Anti-Pattern Extraction]
-    |
-    v
-[Bayesian Confidence Levels] ──> [Playbook Generation]
-                                      |
-                                      v
-                               [Feedback Loop Integration]
-                                      |
-                                      v
-                               [Pattern Decay] (optional enhancement)
-                               [Automatic Pattern Consolidation] (optional enhancement)
+[npm installer] ──> registers hooks
+                ──> registers MCP server
+                ──> copies commands
+                ──> creates .bayesian/
 
-[Codebase Scoping] ──parallel──> [Human-Readable Storage]
-   (both are infrastructure, not sequential dependencies)
-
-[Strategy Documentation] ──enhances──> [Episode Capture]
-
-[Uncertainty Quantification] ──enhances──> [Bayesian Confidence Levels]
+[Plugin manifest] ──parallel──> [marketplace distribution]
+    (independent of npm installer; can be built alongside)
 ```
 
 ### Dependency Notes
 
-- **Episode Capture is foundational:** Without capturing what happened, there's nothing to learn from. This must be the first capability built.
-- **Persistence before retrieval:** Can't retrieve patterns that weren't persisted.
-- **Confidence before playbook:** Playbook value proposition depends on confidence levels distinguishing "worked once" from "always works."
-- **Feedback loop requires playbook:** Need to track which playbook entries were used before measuring their effectiveness.
-- **Consolidation and decay are enhancements:** These optimize a working system. Don't build before basic capture/persist/retrieve works.
+- **All slash commands depend on existing v1.0 infrastructure.** No new engine work needed. Commands are thin wrappers around existing MCP tools and storage layers.
+- **Auto-behaviors depend on hook system understanding.** SessionStart and Stop hooks are well-documented in Claude Code; the challenge is reliable, fast, silent execution.
+- **npm installer is independent of commands.** Commands work without the installer (manual setup). Installer just automates placement.
+- **Plugin manifest is independent of npm.** Can be created at any time. Enables marketplace distribution as a bonus.
+- **Auto-analyze depends on auto-query.** If the SessionStart hook exists, the Stop hook should too for consistency. But they can be built and tested independently.
 
-## MVP Definition
+## MVP Recommendation for v1.1
 
-### Launch With (v1)
+### Phase 1: Slash Commands (build first)
 
-Minimum viable product - what's needed to validate the concept.
+Prioritize:
+1. `/bayesian:status` -- immediate user visibility into the system
+2. `/bayesian:query` -- user-invokable version of existing MCP tool
+3. `/bayesian:analyze` -- user-invokable version of existing MCP tool
+4. `/bayesian:explain` -- educational, builds user trust
 
-- [x] **Episode Capture** - Without this, no learning happens. Must capture task, approach, outcome.
-- [x] **Cross-Session Persistence** - Learnings must survive session restarts or the system has no memory.
-- [x] **Codebase Scoping** - Project isolation is critical for the "YOUR codebase" value proposition.
-- [x] **Human-Readable Storage** - Markdown files. Users must be able to see and edit what's stored.
-- [x] **Pattern Retrieval at Session Start** - Basic injection of relevant patterns into new sessions.
-- [x] **Basic Confidence Tracking** - Observation count at minimum. "This pattern was observed N times."
+Defer `/bayesian:review` to Phase 2 -- requires playbook write operations and a multi-step interaction flow.
 
-### Add After Validation (v1.x)
+### Phase 2: Auto-Behaviors
 
-Features to add once core is working.
+5. SessionStart playbook injection hook -- highest-value auto-behavior
+6. Stop auto-analyze hook (async) -- system gets smarter without user action
 
-- [ ] **Bayesian Confidence Levels (full)** - Trigger: Users want to know "how reliable is this pattern?" Requires success/failure tracking.
-- [ ] **Anti-Pattern Extraction** - Trigger: Users keep repeating mistakes. Need explicit "don't do this" guidance.
-- [ ] **Playbook Generation** - Trigger: Users want actionable documentation, not just memory dump.
-- [ ] **Manual Memory Addition** - Trigger: Users want to explicitly teach the system something.
-- [ ] **Strategy Documentation** - Trigger: Users want to understand "why" past approaches were taken.
+### Phase 3: Distribution
 
-### Future Consideration (v2+)
+7. npm installer with --global/--local/--uninstall
+8. Plugin manifest (.claude-plugin/plugin.json)
+9. README and documentation updates
 
-Features to defer until product-market fit is established.
+### Phase 4: Polish
 
-- [ ] **Automatic Pattern Consolidation** - Why defer: High complexity, requires mature pattern extraction first.
-- [ ] **Feedback Loop Integration** - Why defer: Requires robust tracking infrastructure and careful design to avoid bad feedback loops.
-- [ ] **Pattern Decay** - Why defer: Only matters at scale. Premature optimization for v1.
-- [ ] **Uncertainty Quantification** - Why defer: Sophisticated feature that builds on mature confidence tracking.
+10. `/bayesian:review` command
+11. Statusline integration (optional differentiator)
+12. Error handling edge cases
 
-## Feature Prioritization Matrix
-
-| Feature | User Value | Implementation Cost | Priority |
-|---------|------------|---------------------|----------|
-| Episode Capture | HIGH | MEDIUM | P1 |
-| Cross-Session Persistence | HIGH | LOW | P1 |
-| Codebase Scoping | HIGH | LOW | P1 |
-| Human-Readable Storage | HIGH | LOW | P1 |
-| Pattern Retrieval | HIGH | MEDIUM | P1 |
-| Basic Confidence Tracking | MEDIUM | LOW | P1 |
-| Bayesian Confidence (full) | HIGH | MEDIUM | P2 |
-| Anti-Pattern Extraction | HIGH | MEDIUM | P2 |
-| Playbook Generation | HIGH | MEDIUM | P2 |
-| Manual Memory Addition | MEDIUM | LOW | P2 |
-| Strategy Documentation | MEDIUM | MEDIUM | P2 |
-| Automatic Consolidation | MEDIUM | HIGH | P3 |
-| Feedback Loop | HIGH | HIGH | P3 |
-| Pattern Decay | LOW | MEDIUM | P3 |
-| Uncertainty Quantification | MEDIUM | MEDIUM | P3 |
-
-**Priority key:**
-- P1: Must have for launch
-- P2: Should have, add when possible
-- P3: Nice to have, future consideration
-
-## Competitor Feature Analysis
-
-| Feature | Claude Code Session Memory | Cursor AI | Mem0 | MCP Memory Servers | Our Approach |
-|---------|---------------------------|-----------|------|-------------------|--------------|
-| Episode Capture | Implicit (conversation summaries) | Codebase indexing | User/session memories | Varies by server | Explicit episode schema with task/strategy/outcome |
-| Persistence | Auto-memory directory | Rules files | Platform storage | SQLite/local files | Markdown files in project |
-| Confidence Levels | None | None | Priority scoring | None | Bayesian confidence with observation tracking |
-| Pattern vs Anti-Pattern | Patterns only | Patterns only | Memories only | Varies | Explicit separation of patterns and anti-patterns |
-| Playbook Generation | None (raw memories) | Rules are manual | None | None | **Differentiator**: Generated natural-language playbook |
-| Codebase-Specific | Yes (project directories) | Yes (codebase indexing) | Scopes (user/session/agent) | Project detection | Yes (project isolation) |
-| Feedback Loop | None | None | Limited | None | **Differentiator**: Explicit outcome-based confidence updates |
+**Rationale:** Commands first because they are simple, testable, and give users immediate value. Auto-behaviors second because they require more careful testing (hook reliability, timeout handling, async behavior). Distribution third because you need the commands and hooks to exist before the installer can place them.
 
 ## Sources
 
-**High Confidence (Official docs, research papers):**
-- [Claude Code Memory Docs](https://code.claude.com/docs/en/memory) - Official auto-memory documentation
-- [Mem0 Platform](https://mem0.ai/) - Production memory layer features and architecture
-- [arXiv: Agentic Memory](https://arxiv.org/abs/2601.01885) - Unified LTM/STM management research
-- [arXiv: Memory in the Age of AI Agents](https://arxiv.org/abs/2512.13564) - Survey of memory types and approaches
+**HIGH Confidence (Official Claude Code documentation, verified 2026-02-18):**
+- [Claude Code Skills Reference](https://code.claude.com/docs/en/slash-commands) -- Skill/command format, frontmatter, arguments, discovery, namespacing
+- [Claude Code Plugins Reference](https://code.claude.com/docs/en/plugins-reference) -- Plugin manifest schema, component directories, caching, CLAUDE_PLUGIN_ROOT
+- [Claude Code Plugin Marketplaces](https://code.claude.com/docs/en/plugin-marketplaces) -- marketplace.json schema, source types, distribution
+- [Claude Code Hooks Reference](https://code.claude.com/docs/en/hooks) -- All hook events, JSON input/output, async hooks, decision control, SessionStart additionalContext
 
-**Medium Confidence (Multiple sources agree):**
-- [Machine Learning Mastery: 3 Types of Long-term Memory](https://machinelearningmastery.com/beyond-short-term-memory-the-3-types-of-long-term-memory-ai-agents-need/) - Episodic/semantic/procedural taxonomy
-- [Digital Applied: AI Agent Memory Systems](https://www.digitalapplied.com/blog/ai-agent-memory-systems-complete-guide) - Anti-patterns and best practices
-- [The New Stack: Memory for AI Agents](https://thenewstack.io/memory-for-ai-agents-a-new-paradigm-of-context-engineering/) - Context engineering paradigm
+**HIGH Confidence (Verified against installed reference implementation):**
+- GSD plugin (`get-shit-done-cc` npm package) -- 31 commands, installer pattern, hooks, statusline. Verified by inspecting `~/.claude/commands/gsd/`, `~/.claude/hooks/`, and `~/.claude/settings.json` on this machine.
 
-**Lower Confidence (Single sources, WebSearch only):**
-- [Medium: AI Anti-Patterns That Explode](https://medium.com/@connect.hashblock/10-ai-anti-patterns-that-seem-brilliant-then-explode-1c97248fa11d) - Anti-pattern catalog
-- [MCP Memory Service GitHub](https://github.com/doobidoo/mcp-memory-service) - Implementation reference
-- [claude-mem GitHub](https://github.com/thedotmack/claude-mem) - Third-party Claude Code memory plugin
+**MEDIUM Confidence (Multiple sources agree):**
+- [get-shit-done-cc on npm](https://www.npmjs.com/package/get-shit-done-cc) -- Install/uninstall flags, global/local modes
+- [Awesome Claude Code](https://github.com/hesreallyhim/awesome-claude-code) -- Community plugin ecosystem patterns
 
 ---
-*Feature research for: Bayesian Learning System for Agentic Coding*
-*Researched: 2026-02-13*
+*Feature research for: bayesian-it v1.1 Plugin Distribution & UX*
+*Researched: 2026-02-18*
