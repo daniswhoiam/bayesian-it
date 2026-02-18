@@ -97,8 +97,6 @@ All v1.0 requirements have been implemented and validated across 8 phases (148 t
 
 ## Traceability
 
-_Filled by roadmap._
-
 ### v1.0 (Complete)
 
 | Requirement | Phase | Status |
@@ -123,29 +121,30 @@ _Filled by roadmap._
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| CMD-01 | — | Pending |
-| CMD-02 | — | Pending |
-| CMD-03 | — | Pending |
-| CMD-04 | — | Pending |
-| CMD-05 | — | Pending |
-| AUTO-01 | — | Pending |
-| AUTO-02 | — | Pending |
-| DIST-01 | — | Pending |
-| DIST-02 | — | Pending |
-| DIST-03 | — | Pending |
-| DIST-04 | — | Pending |
-| DIST-05 | — | Pending |
-| DIST-06 | — | Pending |
-| DIST-07 | — | Pending |
-| DIST-08 | — | Pending |
-| DOCS-01 | — | Pending |
-| DOCS-02 | — | Pending |
+| CMD-01 | Phase 9 | Pending |
+| CMD-02 | Phase 9 | Pending |
+| CMD-03 | Phase 9 | Pending |
+| CMD-04 | Phase 9 | Pending |
+| CMD-05 | Phase 9 | Pending |
+| AUTO-01 | Phase 10 | Pending |
+| AUTO-02 | Phase 10 | Pending |
+| DIST-01 | Phase 12 | Pending |
+| DIST-02 | Phase 12 | Pending |
+| DIST-03 | Phase 12 | Pending |
+| DIST-04 | Phase 12 | Pending |
+| DIST-05 | Phase 12 | Pending |
+| DIST-06 | Phase 12 | Pending |
+| DIST-07 | Phase 13 | Pending |
+| DIST-08 | Phase 11 | Pending |
+| DOCS-01 | Phase 13 | Pending |
+| DOCS-02 | Phase 13 | Pending |
 
 **Coverage:**
-- v1.0 requirements: 15 total (all complete)
-- v1.1 requirements: 17 total (all pending)
+- v1.0 requirements: 15/15 mapped (all complete)
+- v1.1 requirements: 17/17 mapped (all pending)
 - Unmapped: 0
 
 ---
 *Requirements defined: 2026-02-13*
 *v1.1 requirements added: 2026-02-18*
+*v1.1 traceability updated: 2026-02-18*

@@ -4,6 +4,11 @@
 
 This roadmap delivers a Bayesian learning system for Claude Code that captures coding episodes, extracts patterns/anti-patterns with explicit confidence levels, and exposes learned playbooks via MCP tools. The build starts with foundational storage, progresses through episode capture and playbook structure, then layers on the MCP server, Scribe analysis engine, confidence tracking, counterfactual reasoning, and cold start mitigation. Each phase delivers a coherent, verifiable capability that builds toward the full learning loop.
 
+## Milestones
+
+- :white_check_mark: **v1.0 Core Learning Loop** - Phases 1-8 + 6.1 (shipped 2026-02-13)
+- :construction: **v1.1 Plugin Distribution & UX** - Phases 9-13 (in progress)
+
 ## Phases
 
 **Phase Numbering:**
@@ -12,16 +17,33 @@ This roadmap delivers a Bayesian learning system for Claude Code that captures c
 
 Decimal phases appear between their surrounding integers in numeric order.
 
+<details>
+<summary>v1.0 Core Learning Loop (Phases 1-8 + 6.1) - SHIPPED 2026-02-13</summary>
+
 - [x] **Phase 1: Foundation & Storage** - Per-project episode storage with SQLite/JSONL
 - [x] **Phase 2: Episode Capture** - Automatic episode capture via Claude Code hooks
 - [x] **Phase 3: Playbook Structure** - Agent-optimized structured playbook format
 - [x] **Phase 4: MCP Server** - Expose playbook via query_playbook tool
 - [x] **Phase 5: Scribe Analysis** - Pattern and anti-pattern extraction from episodes
 - [x] **Phase 6: Confidence System** - Bayesian confidence tracking and updates
+- [x] **Phase 6.1: Markdown Playbook Migration** - Replace SQLite playbook with Markdown files (INSERTED)
 - [x] **Phase 7: Counterfactual Reasoning** - Distinguish causation from correlation
 - [x] **Phase 8: Cold Start Mitigation** - Pre-seeded patterns and progressive disclosure
 
+</details>
+
+### v1.1 Plugin Distribution & UX (Phases 9-13)
+
+- [ ] **Phase 9: Slash Commands** - Five user-facing commands wrapping existing MCP tools
+- [ ] **Phase 10: Auto-Behavior Fragment** - Session-start playbook injection via CLAUDE.md
+- [ ] **Phase 11: Build Pipeline** - Pre-compiled CJS bundles eliminating tsx runtime dependency
+- [ ] **Phase 12: npm Installer** - Global/local installation with hooks and MCP auto-registration
+- [ ] **Phase 13: Package & Distribution** - Plugin manifest, documentation, and npm publishing
+
 ## Phase Details
+
+<details>
+<summary>v1.0 Core Learning Loop (Phases 1-8 + 6.1) - SHIPPED 2026-02-13</summary>
 
 ### Phase 1: Foundation & Storage
 **Goal**: Episodes persist across sessions in per-project storage
@@ -163,24 +185,88 @@ Plans:
 - [x] 08-02-PLAN.md — Source provenance tagging in pattern-writer
 - [x] 08-03-PLAN.md — MCP tool learning status, source field, and server seeding integration
 
+</details>
+
+### Phase 9: Slash Commands
+**Goal**: Users can interact with the learning system through discoverable slash commands
+**Depends on**: Nothing (v1.0 MCP tools already exist; commands are pure Markdown wrappers)
+**Requirements**: CMD-01, CMD-02, CMD-03, CMD-04, CMD-05
+**Success Criteria** (what must be TRUE):
+  1. User can type `/bayesian:status` and see episode count, pattern count, learning mode, and last analysis timestamp
+  2. User can type `/bayesian:query` with a task description and receive relevant playbook patterns for their current work
+  3. User can type `/bayesian:analyze` and trigger Scribe analysis of accumulated episodes
+  4. User can type `/bayesian:explain` and get a deep explanation of a specific pattern, confidence score, or how the learning system works
+  5. User can type `/bayesian:review` and interactively validate or reject extracted patterns with human oversight
+**Plans**: TBD
+
+### Phase 10: Auto-Behavior Fragment
+**Goal**: The learning system delivers value without any user action at session start
+**Depends on**: Nothing (pure content; can run in parallel with Phase 9)
+**Requirements**: AUTO-01, AUTO-02
+**Success Criteria** (what must be TRUE):
+  1. When a Claude Code session starts in a project with bayesian-it installed, high-confidence patterns are automatically queried and incorporated into the session context
+  2. If the SessionStart hook or auto-query fails, the system degrades silently and all functionality remains available via manual slash commands
+  3. The auto-injected context does not flood the conversation -- only high-confidence patterns are included, keeping the fragment under 500 characters of instructions
+**Plans**: TBD
+
+### Phase 11: Build Pipeline
+**Goal**: Hook and MCP entry points are self-contained executables with fast startup
+**Depends on**: Phase 9, Phase 10 (needs command files and CLAUDE.md fragment to include in build artifacts)
+**Requirements**: DIST-08
+**Success Criteria** (what must be TRUE):
+  1. `hooks/dist/capture-episode.cjs` executes with `node` directly (no tsx dependency) and captures episodes identically to the current tsx-based hook
+  2. `dist/mcp/index.cjs` starts the MCP server with `node` directly and all MCP tools (query_playbook, analyze_episodes) work identically
+  3. `npm pack --dry-run` shows only intended distribution files (no .planning/, .claude/, .bayesian/, or other internal files)
+  4. Hook startup time is under 100ms (vs current ~500ms with tsx)
+**Plans**: TBD
+
+### Phase 12: npm Installer
+**Goal**: Users can install and uninstall bayesian-it with a single command
+**Depends on**: Phase 9, Phase 10, Phase 11 (installer copies all built artifacts)
+**Requirements**: DIST-01, DIST-02, DIST-03, DIST-04, DIST-05, DIST-06
+**Success Criteria** (what must be TRUE):
+  1. Running `npx bayesian-it --global` installs hooks, MCP server, commands, and CLAUDE.md fragment to the global Claude Code configuration
+  2. Running `npx bayesian-it --local` installs hooks, MCP server, commands, and CLAUDE.md fragment to the current project
+  3. Installer appends hook entries to existing settings.json without overwriting other plugins' hooks (read-merge-write)
+  4. Installer registers MCP server in .mcp.json with correct project-relative CWD (`${CLAUDE_PROJECT_DIR}`)
+  5. Running the installer a second time produces an identical configuration (idempotent)
+  6. Running `npx bayesian-it --uninstall` cleanly removes all bayesian-it entries from settings.json, .mcp.json, and CLAUDE.md without affecting other plugins
+**Plans**: TBD
+
+### Phase 13: Package & Distribution
+**Goal**: bayesian-it is a published npm package that users can discover, install, and start using immediately
+**Depends on**: Phase 12 (installer must be complete and tested)
+**Requirements**: DIST-07, DOCS-01, DOCS-02
+**Success Criteria** (what must be TRUE):
+  1. `.claude-plugin/plugin.json` manifest exists with correct metadata, enabling future marketplace distribution
+  2. README includes installation instructions (`npx bayesian-it --global`), feature overview (what it learns, how), and usage guide (all 5 commands documented)
+  3. First-time install displays an onboarding message explaining what bayesian-it does and suggesting next steps (try `/bayesian:status`, start coding to capture episodes)
+**Plans**: TBD
+
 ## Progress
 
 **Execution Order:**
-Phases execute in numeric order: 1 -> 2 -> 3 -> 4 -> 5 -> 6 -> 7 -> 8
+Phases execute in numeric order. Phases 9 and 10 can run in parallel (both pure Markdown content). Phase 11 can start in parallel with 9-10 (build config only).
 
-| Phase | Plans Complete | Status | Completed |
-|-------|----------------|--------|-----------|
-| 1. Foundation & Storage | 1/1 | ✓ Complete | 2026-02-13 |
-| 2. Episode Capture | 2/2 | ✓ Complete | 2026-02-13 |
-| 3. Playbook Structure | 2/2 | ✓ Complete | 2026-02-13 |
-| 4. MCP Server | 2/2 | ✓ Complete | 2026-02-13 |
-| 5. Scribe Analysis | 3/3 | ✓ Complete | 2026-02-13 |
-| 6. Confidence System | 2/2 | ✓ Complete | 2026-02-13 |
-| 6.1. Markdown Playbook Migration | 3/3 | ✓ Complete | 2026-02-13 |
-| 7. Counterfactual Reasoning | 2/2 | ✓ Complete | 2026-02-13 |
-| 8. Cold Start Mitigation | 3/3 | ✓ Complete | 2026-02-13 |
+| Phase | Milestone | Plans Complete | Status | Completed |
+|-------|-----------|----------------|--------|-----------|
+| 1. Foundation & Storage | v1.0 | 1/1 | Complete | 2026-02-13 |
+| 2. Episode Capture | v1.0 | 2/2 | Complete | 2026-02-13 |
+| 3. Playbook Structure | v1.0 | 2/2 | Complete | 2026-02-13 |
+| 4. MCP Server | v1.0 | 2/2 | Complete | 2026-02-13 |
+| 5. Scribe Analysis | v1.0 | 3/3 | Complete | 2026-02-13 |
+| 6. Confidence System | v1.0 | 2/2 | Complete | 2026-02-13 |
+| 6.1. Markdown Playbook Migration | v1.0 | 3/3 | Complete | 2026-02-13 |
+| 7. Counterfactual Reasoning | v1.0 | 2/2 | Complete | 2026-02-13 |
+| 8. Cold Start Mitigation | v1.0 | 3/3 | Complete | 2026-02-13 |
+| 9. Slash Commands | v1.1 | 0/? | Not started | - |
+| 10. Auto-Behavior Fragment | v1.1 | 0/? | Not started | - |
+| 11. Build Pipeline | v1.1 | 0/? | Not started | - |
+| 12. npm Installer | v1.1 | 0/? | Not started | - |
+| 13. Package & Distribution | v1.1 | 0/? | Not started | - |
 
 ---
 *Roadmap created: 2026-02-13*
+*v1.1 phases added: 2026-02-18*
 *Depth: comprehensive*
-*Coverage: 15/15 v1 requirements mapped*
+*Coverage: 15/15 v1.0 requirements mapped, 17/17 v1.1 requirements mapped*
