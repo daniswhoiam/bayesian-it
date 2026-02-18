@@ -38,11 +38,11 @@ All v1.0 requirements have been implemented and validated across 8 phases (148 t
 
 ### CMD — Slash Commands
 
-- [ ] **CMD-01**: User can view learning system status (episode count, pattern count, learning mode, last analysis) via `/bayesian:status`
+- [x] **CMD-01**: User can view learning system status (episode count, pattern count, learning mode, last analysis) via `/bayesian:status`
 - [ ] **CMD-02**: User can query the playbook for patterns relevant to their current task via `/bayesian:query`
 - [ ] **CMD-03**: User can manually trigger Scribe episode analysis via `/bayesian:analyze`
 - [ ] **CMD-04**: User can get deep explanations of patterns, confidence, or the learning system via `/bayesian:explain`
-- [ ] **CMD-05**: User can review and validate extracted patterns with human oversight via `/bayesian:review`
+- [x] **CMD-05**: User can review and validate extracted patterns with human oversight via `/bayesian:review`
 
 ### AUTO — Auto-Behaviors
 
@@ -121,11 +121,11 @@ All v1.0 requirements have been implemented and validated across 8 phases (148 t
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| CMD-01 | Phase 9 | Pending |
+| CMD-01 | Phase 9 | Complete |
 | CMD-02 | Phase 9 | Pending |
 | CMD-03 | Phase 9 | Pending |
 | CMD-04 | Phase 9 | Pending |
-| CMD-05 | Phase 9 | Pending |
+| CMD-05 | Phase 9 | Complete |
 | AUTO-01 | Phase 10 | Pending |
 | AUTO-02 | Phase 10 | Pending |
 | DIST-01 | Phase 12 | Pending |
