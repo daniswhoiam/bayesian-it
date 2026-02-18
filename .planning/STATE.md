@@ -72,5 +72,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-18
-Stopped at: Completed 09-03-PLAN.md
-Resume file: .planning/phases/09-slash-commands/09-03-SUMMARY.md
+Stopped at: Phase 10 context gathered
+Resume file: .planning/phases/10-auto-behavior-fragment/10-CONTEXT.md
