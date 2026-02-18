@@ -197,7 +197,12 @@ Plans:
   3. User can type `/bayesian:analyze` and trigger Scribe analysis of accumulated episodes
   4. User can type `/bayesian:explain` and get a deep explanation of a specific pattern, confidence score, or how the learning system works
   5. User can type `/bayesian:review` and interactively validate or reject extracted patterns with human oversight
-**Plans**: TBD
+**Plans**: 3 plans
+
+Plans:
+- [ ] 09-01-PLAN.md — New MCP tools: update_pattern (review persistence) and get_status (dashboard data)
+- [ ] 09-02-PLAN.md — Slash commands: /bayesian:status, /bayesian:query, /bayesian:analyze
+- [ ] 09-03-PLAN.md — Slash commands: /bayesian:explain, /bayesian:review
 
 ### Phase 10: Auto-Behavior Fragment
 **Goal**: The learning system delivers value without any user action at session start
@@ -259,7 +264,7 @@ Phases execute in numeric order. Phases 9 and 10 can run in parallel (both pure 
 | 6.1. Markdown Playbook Migration | v1.0 | 3/3 | Complete | 2026-02-13 |
 | 7. Counterfactual Reasoning | v1.0 | 2/2 | Complete | 2026-02-13 |
 | 8. Cold Start Mitigation | v1.0 | 3/3 | Complete | 2026-02-13 |
-| 9. Slash Commands | v1.1 | 0/? | Not started | - |
+| 9. Slash Commands | v1.1 | 0/3 | Planning complete | - |
 | 10. Auto-Behavior Fragment | v1.1 | 0/? | Not started | - |
 | 11. Build Pipeline | v1.1 | 0/? | Not started | - |
 | 12. npm Installer | v1.1 | 0/? | Not started | - |
