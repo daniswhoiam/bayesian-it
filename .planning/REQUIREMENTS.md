@@ -3,66 +3,92 @@
 **Defined:** 2026-02-13
 **Core Value:** Learn what actually works in YOUR codebase from YOUR coding sessions — evidence-based patterns with explicit confidence levels.
 
-## v1 Requirements
+## v1.0 Requirements (Validated)
 
-Requirements for initial release. Each maps to roadmap phases.
+All v1.0 requirements have been implemented and validated across 8 phases (148 tests).
 
 ### Episode Capture
 
-- [ ] **EPIS-01**: System automatically captures coding episodes via PostToolUse and Stop hooks
-- [ ] **EPIS-02**: Episodes persist across sessions in SQLite/JSONL storage
-- [ ] **EPIS-03**: Episodes are scoped per-project (no cross-project leakage)
+- [x] **EPIS-01**: System automatically captures coding episodes via PostToolUse and Stop hooks
+- [x] **EPIS-02**: Episodes persist across sessions in SQLite storage
+- [x] **EPIS-03**: Episodes are scoped per-project (no cross-project leakage)
 
 ### Playbook System
 
-- [ ] **PLAY-01**: Playbook stored as human-readable Markdown files
-- [ ] **PLAY-02**: Patterns can be retrieved at session start
-- [ ] **PLAY-03**: Each pattern tracks basic confidence via observation count
-- [ ] **PLAY-04**: Patterns track success/failure rates for Bayesian confidence updates
+- [x] **PLAY-01**: Playbook stored as human-readable Markdown files
+- [x] **PLAY-02**: Patterns can be retrieved at session start
+- [x] **PLAY-03**: Each pattern tracks basic confidence via observation count
+- [x] **PLAY-04**: Patterns track success/failure rates for Bayesian confidence updates
 
 ### Scribe Analysis
 
-- [ ] **SCRB-01**: Scribe extracts recurring behavior patterns from episodes
-- [ ] **SCRB-02**: Scribe extracts anti-patterns (behaviors correlated with failure)
-- [ ] **SCRB-03**: Scribe assigns confidence levels based on observed frequencies
-- [ ] **SCRB-04**: Scribe uses counterfactual reasoning to distinguish causation from correlation
+- [x] **SCRB-01**: Scribe extracts recurring behavior patterns from episodes
+- [x] **SCRB-02**: Scribe extracts anti-patterns (behaviors correlated with failure)
+- [x] **SCRB-03**: Scribe assigns confidence levels based on observed frequencies
+- [x] **SCRB-04**: Scribe uses counterfactual reasoning to distinguish causation from correlation
 
 ### Integration
 
-- [ ] **INTG-01**: MCP server exposes playbook via query_playbook tool
-- [ ] **INTG-02**: System integrates with Claude Code hook infrastructure
-- [ ] **INTG-03**: Patterns can be retrieved on-demand based on current context
-- [ ] **INTG-04**: System mitigates cold start with pre-seeded patterns and progressive disclosure
+- [x] **INTG-01**: MCP server exposes playbook via query_playbook tool
+- [x] **INTG-02**: System integrates with Claude Code hook infrastructure
+- [x] **INTG-03**: Patterns can be retrieved on-demand based on current context
+- [x] **INTG-04**: System mitigates cold start with pre-seeded patterns and progressive disclosure
 
-## v2 Requirements
+## v1.1 Requirements — Plugin Distribution & UX
 
-Deferred to future release. Tracked but not in current roadmap.
+### CMD — Slash Commands
 
-### Episode Enhancement
+- [ ] **CMD-01**: User can view learning system status (episode count, pattern count, learning mode, last analysis) via `/bayesian:status`
+- [ ] **CMD-02**: User can query the playbook for patterns relevant to their current task via `/bayesian:query`
+- [ ] **CMD-03**: User can manually trigger Scribe episode analysis via `/bayesian:analyze`
+- [ ] **CMD-04**: User can get deep explanations of patterns, confidence, or the learning system via `/bayesian:explain`
+- [ ] **CMD-05**: User can review and validate extracted patterns with human oversight via `/bayesian:review`
 
+### AUTO — Auto-Behaviors
+
+- [ ] **AUTO-01**: High-confidence playbook patterns are automatically injected into session context at session start via SessionStart hook
+- [ ] **AUTO-02**: Auto-behaviors degrade gracefully when hooks fail (manual slash command fallbacks always available)
+
+### DIST — Distribution
+
+- [ ] **DIST-01**: User can install bayesian-it globally via `npx bayesian-it --global`
+- [ ] **DIST-02**: User can install bayesian-it locally via `npx bayesian-it --local`
+- [ ] **DIST-03**: Installer registers hooks in settings.json via read-merge-write (never overwrites existing config)
+- [ ] **DIST-04**: Installer registers MCP server in .mcp.json with correct project-relative CWD
+- [ ] **DIST-05**: Installer copies slash command files to target .claude/ directory
+- [ ] **DIST-06**: User can cleanly remove bayesian-it via `npx bayesian-it --uninstall`
+- [ ] **DIST-07**: Plugin manifest (.claude-plugin/plugin.json) enables marketplace distribution
+- [ ] **DIST-08**: Hook and MCP entry points are pre-compiled CJS bundles (no tsx runtime dependency)
+
+### DOCS — Documentation
+
+- [ ] **DOCS-01**: README includes installation instructions, feature overview, and usage guide
+- [ ] **DOCS-02**: First install shows onboarding message with next steps
+
+## Future Requirements (Deferred)
+
+- **Auto-analyze on episode accumulation** — Stop hook triggers Scribe when episodes accumulate. Deferred due to HIGH complexity, API key dependency, and documented platform reliability issues (GitHub issues #10997, #9542, #16047, #19491).
+- **Statusline integration** — Show learning status in Claude Code statusline. Nice differentiator but not core to install story.
 - **EPIS-04**: Workflow adapter interface for GSD and other systems
 - **EPIS-05**: Strategy documentation capturing "why" behind decisions
 - **EPIS-06**: LLM-based outcome evaluation beyond test/CI signals
-
-### Playbook Enhancement
-
 - **PLAY-05**: Automatic pattern consolidation (episodic to semantic)
 - **PLAY-06**: Pattern decay mechanisms (confidence degrades over time)
 - **PLAY-07**: Playbook injection into context (not just retrieval)
-
-### Feedback System
-
 - **FEED-01**: Provenance tracking (organic vs suggested actions)
 - **FEED-02**: Explicit user feedback mechanism ("this was wrong")
 - **FEED-03**: User rating/annotation of episodes
 
 ## Out of Scope
 
-Explicitly excluded. Documented to prevent scope creep.
-
 | Feature | Reason |
 |---------|--------|
-| Cross-project learning | Violates "YOUR codebase" core value; patterns are context-specific |
+| Auto-apply patterns to behavior | Foundational document warns against "unsafe autonomy" — patterns are suggestions, not rules |
+| Cross-project pattern sharing | Contradicts core "what works in YOUR codebase" value; requires confidence recalibration |
+| Interactive slash command menus | Claude Code commands are prompt-based, not interactive TUIs |
+| Custom CLI binary | Plugin lives inside Claude Code; use its extension mechanisms |
+| CLAUDE.md injection for auto-behaviors | Use SessionStart hook with additionalContext instead — non-intrusive, dynamically filtered |
+| Complex installation wizard | Mirror GSD simplicity: two flags (--global, --local) |
 | Cloud sync | Adds complexity, security concerns; per-project local storage sufficient |
 | Fine-tuning | Wrong approach for distribution; playbook is dynamic not static |
 | Real-time learning | Risk of poisoning; batch analysis is safer |
@@ -71,31 +97,55 @@ Explicitly excluded. Documented to prevent scope creep.
 
 ## Traceability
 
-Which phases cover which requirements. Updated during roadmap creation.
+_Filled by roadmap._
+
+### v1.0 (Complete)
 
 | Requirement | Phase | Status |
 |-------------|-------|--------|
-| EPIS-01 | Phase 2 | Pending |
-| EPIS-02 | Phase 1 | Pending |
-| EPIS-03 | Phase 1 | Pending |
-| PLAY-01 | Phase 3 | Pending |
-| PLAY-02 | Phase 4 | Pending |
-| PLAY-03 | Phase 6 | Pending |
-| PLAY-04 | Phase 6 | Pending |
-| SCRB-01 | Phase 5 | Pending |
-| SCRB-02 | Phase 5 | Pending |
-| SCRB-03 | Phase 6 | Pending |
-| SCRB-04 | Phase 7 | Pending |
-| INTG-01 | Phase 4 | Pending |
-| INTG-02 | Phase 2 | Pending |
-| INTG-03 | Phase 4 | Pending |
-| INTG-04 | Phase 8 | Pending |
+| EPIS-01 | Phase 2 | Complete |
+| EPIS-02 | Phase 1 | Complete |
+| EPIS-03 | Phase 1 | Complete |
+| PLAY-01 | Phase 3 | Complete |
+| PLAY-02 | Phase 4 | Complete |
+| PLAY-03 | Phase 6 | Complete |
+| PLAY-04 | Phase 6 | Complete |
+| SCRB-01 | Phase 5 | Complete |
+| SCRB-02 | Phase 5 | Complete |
+| SCRB-03 | Phase 6 | Complete |
+| SCRB-04 | Phase 7 | Complete |
+| INTG-01 | Phase 4 | Complete |
+| INTG-02 | Phase 2 | Complete |
+| INTG-03 | Phase 4 | Complete |
+| INTG-04 | Phase 8 | Complete |
+
+### v1.1 (Pending)
+
+| Requirement | Phase | Status |
+|-------------|-------|--------|
+| CMD-01 | — | Pending |
+| CMD-02 | — | Pending |
+| CMD-03 | — | Pending |
+| CMD-04 | — | Pending |
+| CMD-05 | — | Pending |
+| AUTO-01 | — | Pending |
+| AUTO-02 | — | Pending |
+| DIST-01 | — | Pending |
+| DIST-02 | — | Pending |
+| DIST-03 | — | Pending |
+| DIST-04 | — | Pending |
+| DIST-05 | — | Pending |
+| DIST-06 | — | Pending |
+| DIST-07 | — | Pending |
+| DIST-08 | — | Pending |
+| DOCS-01 | — | Pending |
+| DOCS-02 | — | Pending |
 
 **Coverage:**
-- v1 requirements: 15 total
-- Mapped to phases: 15
+- v1.0 requirements: 15 total (all complete)
+- v1.1 requirements: 17 total (all pending)
 - Unmapped: 0
 
 ---
 *Requirements defined: 2026-02-13*
-*Last updated: 2026-02-13 after roadmap creation*
+*v1.1 requirements added: 2026-02-18*
