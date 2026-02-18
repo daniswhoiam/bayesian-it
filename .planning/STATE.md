@@ -10,16 +10,16 @@ See: .planning/PROJECT.md (updated 2026-02-18)
 ## Current Position
 
 Phase: 9 of 13 (Slash Commands)
-Plan: 1 of 3
-Status: Plan 01 complete — executing
-Last activity: 2026-02-18 — Plan 01 complete (MCP tool expansion)
+Plan: 3 of 3
+Status: Plan 03 complete — phase 9 complete
+Last activity: 2026-02-18 — Plan 03 complete (interactive slash commands: explain + review)
 
 Progress: [#####################.........] 70% (v1.0 complete, v1.1 phase 9 in progress)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 21 (v1.0: 20, v1.1: 1)
+- Total plans completed: 23 (v1.0: 20, v1.1: 3)
 - Average duration: 3min
 - Total execution time: ~1 hour
 
@@ -29,7 +29,7 @@ Progress: [#####################.........] 70% (v1.0 complete, v1.1 phase 9 in p
 |-------|-------|-------|----------|
 | 1 - Foundation & Storage | 1 | 3min | 3min |
 | 2-8 - (v1.0 remaining) | 19 | ~57min | ~3min |
-| 9 - Slash Commands | 1 | 4min | 4min |
+| 9 - Slash Commands | 3 | 8min | 3min |
 
 **Recent Trend:**
 - v1.0 velocity: ~3min per plan
@@ -49,6 +49,11 @@ Recent decisions affecting current work:
 - **Skip auto-analyze Stop hook for v1.1** — Deferred due to HIGH complexity and documented platform reliability issues. (2026-02-18)
 - **Follow existing MCP tool pattern** — New tools use same registration signature as query-playbook.ts for consistency. (2026-02-18)
 - **Direct SQL for scribe_runs in get_status** — Consistent with analyze-episodes approach, avoids adding a new store interface. (2026-02-18)
+- **get_status + query_playbook for status dashboard** — get_status for counts/runs, query_playbook for distribution analysis. (2026-02-18)
+- **Context_type keyword matching for query command** — Detect known keywords before falling back to broad search. (2026-02-18)
+- **Hybrid pattern lookup for explain** — Argument search with fallback numbered list selection. (2026-02-18)
+- **In-prompt Wilson score computation** — Computed from raw counts, not stored in pattern metadata. (2026-02-18)
+- **Soft-delete for rejected patterns** — review_status metadata field via update_pattern, not physical removal. (2026-02-18)
 
 ### Pending Todos
 
@@ -67,5 +72,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-18
-Stopped at: Completed 09-01-PLAN.md
-Resume file: .planning/phases/09-slash-commands/09-01-SUMMARY.md
+Stopped at: Completed 09-03-PLAN.md
+Resume file: .planning/phases/09-slash-commands/09-03-SUMMARY.md
