@@ -2,7 +2,7 @@
 /**
  * MCP server entry point for bayesian-playbook.
  *
- * Exposes query_playbook and analyze_episodes tools via stdio transport.
+ * Exposes query_playbook, analyze_episodes, update_pattern, and get_status tools via stdio transport.
  * Opens the database in read-write mode; handles missing DB gracefully.
  */
 
@@ -13,6 +13,8 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { registerQueryPlaybookTool } from './tools/query-playbook.js';
 import { registerAnalyzeEpisodesTool } from './tools/analyze-episodes.js';
+import { registerUpdatePatternTool } from './tools/update-pattern.js';
+import { registerGetStatusTool } from './tools/get-status.js';
 import { createStorage, createMarkdownPlaybookStore, createEpisodeStore, STORAGE_DIR, DB_FILE, PLAYBOOK_DIR } from '../storage/index.js';
 import type { EpisodeStore, PlaybookStore } from '../storage/types.js';
 import { seedPlaybook } from '../seeds/index.js';
@@ -53,6 +55,8 @@ if (existsSync(dbPath)) {
 
 registerQueryPlaybookTool(server, playbookStore);
 registerAnalyzeEpisodesTool(server, episodeStore, playbookStore, db);
+registerUpdatePatternTool(server, playbookStore);
+registerGetStatusTool(server, playbookStore, episodeStore, db);
 
 async function main(): Promise<void> {
   const transport = new StdioServerTransport();
