@@ -1,6 +1,6 @@
 <p align="center">
+  <img src="https://img.shields.io/npm/v/claude-bayesian-playbook?style=for-the-badge&color=7C3AED&label=npm" alt="npm version" />
   <img src="https://img.shields.io/badge/Claude_Code-Plugin-7C3AED?style=for-the-badge&logo=anthropic&logoColor=white" alt="Claude Code Plugin" />
-  <img src="https://img.shields.io/badge/TypeScript-strict-3178C6?style=for-the-badge&logo=typescript&logoColor=white" alt="TypeScript" />
   <img src="https://img.shields.io/badge/License-MIT-22C55E?style=for-the-badge" alt="MIT License" />
 </p>
 
@@ -10,217 +10,111 @@
   <strong>A Bayesian learning engine that makes Claude Code progressively smarter in your codebase.</strong>
 </p>
 
-<p align="center">
-  Silently observes coding sessions &bull; Extracts patterns with counterfactual reasoning &bull; Builds an evidence-backed playbook
-</p>
-
 ---
 
-## The Idea
-
-Every coding session is a data point. Strategies that repeatedly lead to success become **patterns**; those correlated with failure become **anti-patterns**. bayesian-it treats the growing playbook as a natural-language posterior, updated as more evidence accumulates — so Claude's advice gets sharper the more you use it.
+Every coding session is a data point. bayesian-it silently captures episodes from your Claude Code sessions, then uses counterfactual reasoning to extract patterns correlated with success and anti-patterns correlated with failure. These are stored in a Markdown playbook with Bayesian confidence scores that update as more evidence accumulates. High-confidence patterns are automatically injected into new sessions, so Claude's advice gets sharper the more you use it.
 
 ## How It Works
 
 ```
   Claude Code Session
-        │
-        ▼
-  ┌─────────────┐     hooks (PostToolUse / Stop)
-  │   Episode    │◄──── silently captures every tool call
-  │   Capture    │      and session outcome
-  └──────┬──────┘
-         │
-         ▼
-  ┌─────────────┐     on-demand via /bayesian:analyze
-  │   Scribe    │◄──── LLM-powered analysis with
-  │   Analysis   │      counterfactual reasoning
-  └──────┬──────┘
-         │
-         ▼
-  ┌─────────────┐     .bayesian/playbook/*.md
-  │  Playbook   │◄──── human-readable Markdown patterns
-  │   Store     │      with YAML frontmatter + confidence
-  └──────┬──────┘
-         │
-         ▼
-  ┌─────────────┐     query_playbook MCP tool
-  │  Claude     │◄──── patterns surfaced at session start
-  │  Context    │      and on-demand via slash commands
-  └─────────────┘
+        |
+        v
+  +--------------+     hooks (PostToolUse / Stop)
+  |   Episode    |<---- silently captures every tool call
+  |   Capture    |      and session outcome
+  +------+-------+
+         |
+         v
+  +--------------+     on-demand via /bayesian:analyze
+  |   Scribe     |<---- LLM-powered analysis with
+  |   Analysis   |      counterfactual reasoning
+  +------+-------+
+         |
+         v
+  +--------------+     .bayesian/playbook/*.md
+  |  Playbook    |<---- human-readable Markdown patterns
+  |   Store      |      with YAML frontmatter + confidence
+  +------+-------+
+         |
+         v
+  +--------------+     auto-injected at session start
+  |  Claude      |<---- high-confidence patterns surfaced
+  |  Context     |      automatically + on-demand via commands
+  +--------------+
 ```
 
 ## Features
 
 | Feature | Description |
 |---------|-------------|
-| **Bayesian Confidence** | Wilson score interval calculations with observation-count thresholds (`low` → `very_high`) |
-| **Counterfactual Reasoning** | The Scribe classifies causation as `causal`, `likely_causal`, `correlational`, or `spurious` — spurious patterns are auto-filtered |
+| **Bayesian Confidence** | Wilson score interval calculations with observation-count thresholds (`low` -> `very_high`) |
+| **Counterfactual Reasoning** | The Scribe classifies causation as `causal`, `likely_causal`, `correlational`, or `spurious` -- spurious patterns are auto-filtered |
 | **Cold Start Mitigation** | 12 pre-seeded language-agnostic patterns across testing, debugging, refactoring, and error handling |
 | **Source Provenance** | Every pattern tagged as `pre-seeded` or `learned` so you know what came from evidence |
-| **Silent Hooks** | Episode capture never blocks Claude Code — errors are swallowed, exit code is always 0 |
-| **Markdown Playbook** | Patterns stored as `.md` files with YAML frontmatter — human-readable, git-diffable, versionable |
+| **Silent Hooks** | Episode capture never blocks Claude Code -- errors are swallowed, exit code is always 0 |
+| **Markdown Playbook** | Patterns stored as `.md` files with YAML frontmatter -- human-readable, git-diffable, versionable |
+| **Auto-Injection** | High-confidence patterns automatically included in session context at startup |
 | **Slash Commands** | 5 built-in commands for interacting with the playbook without leaving your flow |
 
-## Slash Commands
-
-| Command | What it does |
-|---------|-------------|
-| `/bayesian:status` | Dashboard — episode count, pattern stats, confidence distribution, recent Scribe runs |
-| `/bayesian:query` | Query the playbook for patterns relevant to a task or context type |
-| `/bayesian:analyze` | Trigger Scribe analysis and see a before/after summary |
-| `/bayesian:explain` | Deep-dive into a pattern — Wilson score math, causation assessment, full evidence |
-| `/bayesian:review` | Batch review workflow — approve, reject, or skip patterns one by one |
-
-## MCP Tools
-
-| Tool | Description |
-|------|-------------|
-| `query_playbook` | Query patterns by type, context, confidence, and causation filter |
-| `analyze_episodes` | Trigger the Scribe to analyze unprocessed episodes |
-| `update_pattern` | Update pattern metadata (used internally by the review command) |
-| `get_status` | Get a dashboard overview of the system state |
-
-## Quick Start
+## Installation
 
 ### Prerequisites
 
 - **Node.js** >= 18
-- [**Claude Code**](https://docs.anthropic.com/en/docs/claude-code) CLI
-- An `ANTHROPIC_API_KEY` (for the Scribe's LLM calls)
+- **Claude Code** CLI
+- **ANTHROPIC_API_KEY** environment variable (for the Scribe's LLM analysis calls)
 
-### 1. Clone and install
+### Global install (recommended)
 
-```bash
-git clone https://github.com/daniswhoiam/bayesian-it.git
-cd bayesian-it
-npm install
-```
-
-### 2. Register the MCP server
-
-Add to your target project's `.mcp.json`:
-
-```json
-{
-  "mcpServers": {
-    "bayesian-playbook": {
-      "command": "npx",
-      "args": ["tsx", "/absolute/path/to/bayesian-it/src/mcp/index.ts"],
-      "env": {
-        "ANTHROPIC_API_KEY": "<your-key>"
-      }
-    }
-  }
-}
-```
-
-### 3. Register the hooks
-
-Add to your target project's `.claude/settings.json` or `.claude/settings.local.json`:
-
-```json
-{
-  "hooks": {
-    "PostToolUse": [
-      {
-        "matcher": "*",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "npx tsx /absolute/path/to/bayesian-it/hooks/capture-episode.ts",
-            "timeout": 10
-          }
-        ]
-      }
-    ],
-    "Stop": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "npx tsx /absolute/path/to/bayesian-it/hooks/capture-episode.ts",
-            "timeout": 10
-          }
-        ]
-      }
-    ]
-  }
-}
-```
-
-### 4. Verify
-
-Start a Claude Code session. After a few tool calls, check:
+Installs hooks, MCP server, and commands into your global Claude Code configuration. Works across all projects.
 
 ```bash
-ls .bayesian/
-# episodes.db  playbook/
+npx claude-bayesian-playbook --global
 ```
 
-The `playbook/` directory will contain 12 pre-seeded patterns. You're ready to go.
+### Project-scoped install
 
-## Architecture
+Installs into the current project only.
 
-```
-bayesian-it/
-├── hooks/
-│   ├── capture-episode.ts    # Hook entry point — reads stdin, routes events
-│   └── hooks.json            # Plugin hook configuration
-├── src/
-│   ├── hooks/                # Episode capture logic
-│   ├── storage/              # SQLite episodes + Markdown playbook store
-│   ├── scribe/               # LLM-powered pattern extraction pipeline
-│   │   ├── episode-grouper   # Groups episodes by session, filters completed
-│   │   ├── prompt-builder    # Builds analysis prompts with dedup context
-│   │   └── pattern-writer    # Writes/merges patterns to playbook
-│   ├── confidence/           # Wilson score interval calculations
-│   ├── seeds/                # 12 pre-seeded pattern catalog
-│   └── mcp/                  # MCP server + 4 registered tools
-└── .claude/
-    └── commands/bayesian/    # 5 slash commands
+```bash
+npx claude-bayesian-playbook --local
 ```
 
-### Storage Layout
+### Verify
+
+Start a Claude Code session and run:
 
 ```
-.bayesian/                    # auto-created, auto-gitignored
-├── episodes.db               # SQLite (WAL mode) — append-heavy session data
-└── playbook/
-    ├── pattern-abc123.md     # learned pattern
-    ├── pattern-def456.md     # pre-seeded pattern
-    └── ...
+/bayesian:status
 ```
 
-Each pattern file looks like:
+You should see episode counts, pattern stats, and confidence distribution.
 
-```yaml
----
-id: 01234567-89ab-cdef-0123-456789abcdef
-pattern_type: pattern
-title: Write tests before implementation
-context_type: testing
-confidence: high
-observation_count: 7
-success_count: 6
-failure_count: 1
-metadata:
-  source: learned
-  causation_label: likely_causal
----
+## Commands
 
-**Rule:** Write failing tests first, then implement the minimum code to make them pass.
+| Command | What it does |
+|---------|-------------|
+| `/bayesian:status` | Dashboard -- episode count, pattern stats, confidence distribution, recent Scribe runs |
+| `/bayesian:query` | Query the playbook for patterns relevant to a task or context type |
+| `/bayesian:analyze` | Trigger Scribe analysis and see a before/after summary |
+| `/bayesian:explain` | Deep-dive into a pattern -- Wilson score math, causation assessment, full evidence |
+| `/bayesian:review` | Batch review workflow -- approve, reject, or skip patterns one by one |
 
-**Evidence:** Observed across 7 sessions. When TDD was followed, implementations had
-fewer regressions and cleaner interfaces. Success rate: 85.7%.
+## Uninstall
+
+```bash
+npx claude-bayesian-playbook --uninstall
 ```
+
+Removes all bayesian-it entries from settings.json, .mcp.json, and CLAUDE.md without affecting other plugins. Episode data in `.bayesian/` is preserved.
 
 ## Confidence System
 
 Confidence is calculated using the **Wilson score interval** lower bound:
 
 ```
-lower = (p + z²/2n - z√((p(1-p) + z²/4n) / n)) / (1 + z²/n)
+lower = (p + z^2/2n - z*sqrt((p(1-p) + z^2/4n) / n)) / (1 + z^2/n)
 ```
 
 Where `z = 1.96` (95% CI), `p = success_rate`, `n = total_observations`.
@@ -230,29 +124,9 @@ Where `z = 1.96` (95% CI), `p = success_rate`, `n = total_observations`.
 | `very_high` | >= 0.75 | 10 |
 | `high` | >= 0.55 | 5 |
 | `medium` | >= 0.35 | 3 |
-| `low` | below thresholds | — |
+| `low` | below thresholds | -- |
 
 For anti-patterns, the **failure rate** is used instead of the success rate.
-
-## Development
-
-```bash
-npm test          # run tests (vitest)
-npm run build     # compile TypeScript to dist/
-npm run typecheck # type-check without emitting
-```
-
-### Tech Stack
-
-| Dependency | Purpose |
-|-----------|---------|
-| `@anthropic-ai/sdk` | Claude API calls for the Scribe |
-| `@modelcontextprotocol/sdk` | MCP server + stdio transport |
-| `better-sqlite3` | Synchronous SQLite for episode storage |
-| `gray-matter` | YAML frontmatter parsing for Markdown playbook |
-| `zod` | Schema validation for episodes and patterns |
-| `vitest` | Test framework |
-| `tsx` | TypeScript execution (no compile step for hooks) |
 
 ## License
 
