@@ -11,7 +11,11 @@
     "test": "vitest",
     "typecheck": "tsc --noEmit"
   },
+  "bin": {
+    "bayesian-it": "bin/install.cjs"
+  },
   "files": [
+    "bin/",
     "hooks/dist/",
     "hooks/hooks.json",
     "dist/mcp/",
