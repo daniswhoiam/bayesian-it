@@ -48,7 +48,7 @@ See: `.planning/milestones/v1.1-ROADMAP.md`
 
 **Key architectural insight:** Split the monolithic `analyze_episodes` pipeline into a data-plane (MCP tools for reading episodes + writing patterns) and a reasoning-plane (Claude Code, guided by the `/bayesian:analyze` slash command). MCP tool input validation (Zod schemas) replaces API-level structured output enforcement.
 
-- [ ] Phase 14: MCP Data Tools (2 plans) — New tools to expose episode data and accept pattern writes
+- [x] Phase 14: MCP Data Tools (2 plans) — New tools to expose episode data and accept pattern writes (completed 2026-02-19)
 
 Plans:
 - [ ] 14-01-PLAN.md — Schema extraction + get_unanalyzed_episodes tool with concurrency guard
@@ -138,7 +138,7 @@ The pitfalls research recommends keeping the Anthropic API call as a fallback (P
 | 11. Build Pipeline | v1.1 | 2/2 | Complete | 2026-02-19 |
 | 12. npm Installer | v1.1 | 2/2 | Complete | 2026-02-19 |
 | 13. Package & Distribution | v1.1 | 2/2 | Complete | 2026-02-19 |
-| 14. MCP Data Tools | 1/2 | In Progress|  | — |
+| 14. MCP Data Tools | 2/2 | Complete   | 2026-02-19 | — |
 | 15. Analyze Command Migration | v1.2 | — | Blocked by 14 | — |
 | 16. SDK Removal & Cleanup | v1.2 | — | Blocked by 15 | — |
 
