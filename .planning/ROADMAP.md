@@ -212,7 +212,11 @@ Plans:
   1. When a Claude Code session starts in a project with bayesian-it installed, high-confidence patterns are automatically queried and incorporated into the session context
   2. If the SessionStart hook or auto-query fails, the system degrades silently and all functionality remains available via manual slash commands
   3. The auto-injected context does not flood the conversation -- only high-confidence patterns are included, keeping the fragment under 500 characters of instructions
-**Plans**: TBD
+**Plans**: 2 plans
+
+Plans:
+- [ ] 10-01-PLAN.md — Core session-start injection logic with TDD (buildSessionContext, confidence-to-authority framing, budget enforcement)
+- [ ] 10-02-PLAN.md — Hook entry point, hooks.json registration, and static CLAUDE.md awareness fragment
 
 ### Phase 11: Build Pipeline
 **Goal**: Hook and MCP entry points are self-contained executables with fast startup
