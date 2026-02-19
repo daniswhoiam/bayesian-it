@@ -5,15 +5,16 @@
 See: .planning/PROJECT.md (updated 2026-02-19)
 
 **Core value:** Learn what actually works in YOUR codebase from YOUR coding sessions — evidence-based patterns with explicit confidence levels.
-**Current focus:** Planning next milestone
+**Current focus:** v1.2 Zero-Config Analysis — eliminate ANTHROPIC_API_KEY dependency
 
 ## Current Position
 
-Phase: All complete (v1.0 + v1.1 shipped)
-Status: Milestone v1.1 completed and archived
-Last activity: 2026-02-19 — v1.1 milestone archived
+Phase: Not started (defining requirements)
+Plan: —
+Status: Defining requirements
+Last activity: 2026-02-19 — Milestone v1.2 started
 
-Progress: [################################] 100% (v1.0 + v1.1 complete)
+Progress: [░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░] 0%
 
 ## Performance Metrics
 

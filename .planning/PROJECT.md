@@ -30,9 +30,18 @@ The system learns what actually works in YOUR codebase from YOUR coding sessions
 - ✓ Documentation (README, usage guide, onboarding) — v1.1
 - ✓ Graceful degradation when hooks fail — v1.1
 
+## Current Milestone: v1.2 Zero-Config Analysis
+
+**Goal:** Eliminate the ANTHROPIC_API_KEY dependency by routing Scribe analysis through Claude Code's own LLM, making the plugin truly zero-config.
+
+**Target changes:**
+- Restructure `/bayesian:analyze` to use Claude Code as the reasoning engine
+- Add MCP tools for episode data access and pattern writing
+- Remove direct Anthropic SDK dependency from the analysis path
+
 ### Active
 
-(None — planning next milestone)
+(Defining requirements)
 
 ### Out of Scope
 
@@ -88,4 +97,4 @@ The system learns what actually works in YOUR codebase from YOUR coding sessions
 | Strip-shebang esbuild plugin | Source shebangs leak into CJS bundles; plugin strips them | ✓ Good |
 
 ---
-*Last updated: 2026-02-19 after v1.1 milestone completion*
+*Last updated: 2026-02-19 after v1.2 milestone start*
