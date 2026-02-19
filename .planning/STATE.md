@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-02-18)
 
 **Core value:** Learn what actually works in YOUR codebase from YOUR coding sessions — evidence-based patterns with explicit confidence levels.
-**Current focus:** Phase 12 — Installer & Config (v1.1 Plugin Distribution & UX)
+**Current focus:** Phase 13 — Onboarding (v1.1 Plugin Distribution & UX)
 
 ## Current Position
 
-Phase: 12 of 13 (Installer & Config)
-Plan: 1 of 2
-Status: Plan 12-01 complete (installer script)
-Last activity: 2026-02-19 -- Plan 12-01 complete (installer script with --global/--local modes)
+Phase: 12 of 13 (Installer & Config) -- PHASE COMPLETE
+Plan: 2 of 2
+Status: Phase 12 complete (installer + uninstall)
+Last activity: 2026-02-19 -- Plan 12-02 complete (uninstall handler with preserve-other-plugins)
 
-Progress: [#############################.] 92% (v1.0 complete, v1.1 phase 12 plan 01 done)
+Progress: [##############################] 95% (v1.0 complete, v1.1 phase 12 done, phase 13 remaining)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 28 (v1.0: 20, v1.1: 8)
+- Total plans completed: 29 (v1.0: 20, v1.1: 9)
 - Average duration: 3min
-- Total execution time: ~1 hour 10min
+- Total execution time: ~1 hour 13min
 
 **By Phase:**
 
@@ -32,7 +32,7 @@ Progress: [#############################.] 92% (v1.0 complete, v1.1 phase 12 pla
 | 9 - Slash Commands | 3 | 8min | 3min |
 | 10 - Auto-Behavior Fragment | 2 | 5min | 2.5min |
 | 11 - Build Pipeline | 2 | 5min | 2.5min |
-| 12 - npm Installer | 1 | 3min | 3min |
+| 12 - npm Installer | 2 | 6min | 3min |
 
 **Recent Trend:**
 - v1.0 velocity: ~3min per plan
@@ -65,6 +65,9 @@ Recent decisions affecting current work:
 - **Bundle all deps except better-sqlite3** — Pure JS deps bundled inline for self-contained distribution; only native addon external. (2026-02-19)
 - **Installer uses .cjs extension** — Project has type:module so .js files are ESM. Installer needs CJS require() for zero-dependency npx cold starts. (2026-02-19)
 - **better-sqlite3 installed in target dir** — npm install --production inside bayesian-it/ directory ensures native module compiled for user's platform/Node version. (2026-02-19)
+- **Filter-not-overwrite for hook removal** — removeHooks uses Array.filter() per event key, preserving other plugins' entries through uninstall. (2026-02-19)
+- **Empty hook arrays preserved on uninstall** — Other plugins may expect hook event keys to exist even if empty. (2026-02-19)
+- **Auto-detect installation scope** — --uninstall without --global/--local checks both paths, errors if ambiguous. (2026-02-19)
 
 ### Pending Todos
 
@@ -83,5 +86,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-19
-Stopped at: Completed 12-01-PLAN.md
-Resume file: .planning/phases/12-npm-installer/12-01-SUMMARY.md
+Stopped at: Completed 12-02-PLAN.md (Phase 12 complete)
+Resume file: .planning/phases/12-npm-installer/12-02-SUMMARY.md
