@@ -227,7 +227,11 @@ Plans:
   2. `dist/mcp/index.cjs` starts the MCP server with `node` directly and all MCP tools (query_playbook, analyze_episodes) work identically
   3. `npm pack --dry-run` shows only intended distribution files (no .planning/, .claude/, .bayesian/, or other internal files)
   4. Hook startup time is under 100ms (vs current ~500ms with tsx)
-**Plans**: TBD
+**Plans**: 2 plans
+
+Plans:
+- [ ] 11-01-PLAN.md — esbuild build script, npm scripts, and package.json files whitelist
+- [ ] 11-02-PLAN.md — Wire hooks.json and .mcp.json to CJS bundles, verify correctness and startup performance
 
 ### Phase 12: npm Installer
 **Goal**: Users can install and uninstall bayesian-it with a single command
