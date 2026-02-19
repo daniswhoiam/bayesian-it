@@ -7,68 +7,13 @@
  */
 
 import Anthropic from '@anthropic-ai/sdk';
-import { z } from 'zod';
 import type Database from 'better-sqlite3';
 import { groupUnprocessedEpisodes } from './episode-grouper.js';
 import { buildAnalysisPrompt, SCRIBE_SYSTEM_PROMPT } from './prompt-builder.js';
 import { writePatterns } from './pattern-writer.js';
+import { ExtractedPatternsSchema, EXTRACTED_PATTERNS_JSON_SCHEMA } from './schema.js';
 import type { ScribeConfig, AnalysisResult, ExtractedPattern } from './types.js';
 import type { EpisodeStore, PlaybookStore } from '../storage/types.js';
-
-/** Zod schema for validating the LLM structured output. */
-const ExtractedPatternsSchema = z.object({
-  patterns: z.array(z.object({
-    pattern_type: z.enum(['pattern', 'anti_pattern']),
-    title: z.string(),
-    context_type: z.string(),
-    rule: z.string(),
-    evidence_summary: z.string(),
-    observation_count: z.number().int(),
-    success_count: z.number().int(),
-    failure_count: z.number().int(),
-    causation_label: z.enum(['causal', 'likely_causal', 'correlational', 'spurious']),
-    counterfactual_reasoning: z.string(),
-  })),
-});
-
-/**
- * JSON Schema for the Anthropic structured output API.
- * Manually defined since zodOutputFormat requires Zod v4 (project uses v3).
- */
-const EXTRACTED_PATTERNS_JSON_SCHEMA = {
-  type: 'json_schema' as const,
-  schema: {
-    type: 'object',
-    properties: {
-      patterns: {
-        type: 'array',
-        items: {
-          type: 'object',
-          properties: {
-            pattern_type: { type: 'string', enum: ['pattern', 'anti_pattern'] },
-            title: { type: 'string' },
-            context_type: { type: 'string' },
-            rule: { type: 'string' },
-            evidence_summary: { type: 'string' },
-            observation_count: { type: 'integer' },
-            success_count: { type: 'integer' },
-            failure_count: { type: 'integer' },
-            causation_label: { type: 'string', enum: ['causal', 'likely_causal', 'correlational', 'spurious'] },
-            counterfactual_reasoning: { type: 'string' },
-          },
-          required: [
-            'pattern_type', 'title', 'context_type', 'rule',
-            'evidence_summary', 'observation_count', 'success_count', 'failure_count',
-            'causation_label', 'counterfactual_reasoning',
-          ],
-          additionalProperties: false,
-        },
-      },
-    },
-    required: ['patterns'],
-    additionalProperties: false,
-  },
-};
 
 /**
  * Analyze unprocessed episodes and extract patterns into the playbook.
