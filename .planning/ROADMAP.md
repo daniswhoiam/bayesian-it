@@ -244,7 +244,11 @@ Plans:
   4. Installer registers MCP server in .mcp.json with correct project-relative CWD (`${CLAUDE_PROJECT_DIR}`)
   5. Running the installer a second time produces an identical configuration (idempotent)
   6. Running `npx bayesian-it --uninstall` cleanly removes all bayesian-it entries from settings.json, .mcp.json, and CLAUDE.md without affecting other plugins
-**Plans**: TBD
+**Plans**: 2 plans
+
+Plans:
+- [ ] 12-01-PLAN.md — Core installer script (bin/install.js) with --global and --local install, settings.json merge, MCP registration, CLAUDE.md injection
+- [ ] 12-02-PLAN.md — Uninstall handler and end-to-end verification of install/uninstall flows
 
 ### Phase 13: Package & Distribution
 **Goal**: bayesian-it is a published npm package that users can discover, install, and start using immediately
@@ -275,7 +279,7 @@ Phases execute in numeric order. Phases 9 and 10 can run in parallel (both pure 
 | 9. Slash Commands | v1.1 | Complete    | 2026-02-18 | - |
 | 10. Auto-Behavior Fragment | 2/2 | Complete    | 2026-02-19 | - |
 | 11. Build Pipeline | 2/2 | Complete    | 2026-02-19 | - |
-| 12. npm Installer | v1.1 | 0/? | Not started | - |
+| 12. npm Installer | v1.1 | 0/2 | Not started | - |
 | 13. Package & Distribution | v1.1 | 0/? | Not started | - |
 
 ---
