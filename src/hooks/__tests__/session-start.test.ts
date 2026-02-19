@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { mkdirSync, rmSync } from 'node:fs';
+import { describe, it, expect, afterEach } from 'vitest';
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { randomUUID } from 'node:crypto';
@@ -36,7 +36,6 @@ function createTestProject(patterns?: Pattern[]): string {
     mkdirSync(playbookDir, { recursive: true });
     for (const p of patterns) {
       const md = patternToMarkdown(p);
-      const { writeFileSync } = require('node:fs');
       writeFileSync(join(playbookDir, `${p.id}.md`), md, 'utf-8');
     }
   }
@@ -219,7 +218,7 @@ describe('buildSessionContext', () => {
     mkdirSync(dir, { recursive: true });
     dirs.push(dir);
     const filePath = join(dir, 'not-a-dir.txt');
-    require('node:fs').writeFileSync(filePath, 'hello');
+    writeFileSync(filePath, 'hello');
 
     expect(() => {
       const result = buildSessionContext({ cwd: filePath });
