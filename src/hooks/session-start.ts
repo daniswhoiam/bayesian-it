@@ -9,8 +9,12 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { createMarkdownPlaybookStore } from '../storage/playbook.js';
-import { STORAGE_DIR, PLAYBOOK_DIR } from '../storage/index.js';
 import type { Pattern } from '../storage/types.js';
+
+// Inlined from storage/index.ts to avoid transitive better-sqlite3 dependency.
+// session-start.cjs must load even when better-sqlite3 is absent (AUTO-02 graceful degradation).
+const STORAGE_DIR = '.bayesian';
+const PLAYBOOK_DIR = 'playbook';
 
 /** Maximum character count for the injected additionalContext string. */
 const BUDGET = 500;

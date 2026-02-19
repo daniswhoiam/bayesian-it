@@ -18,7 +18,6 @@
   "files": [
     "bin/",
     "hooks/dist/",
-    "hooks/hooks.json",
     "dist/mcp/",
     ".claude/commands/bayesian/",
     ".claude-plugin/"
