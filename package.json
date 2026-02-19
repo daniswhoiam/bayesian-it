@@ -6,9 +6,18 @@
   "types": "dist/index.d.ts",
   "scripts": {
     "build": "tsc",
+    "build:bundle": "node --import tsx scripts/build.ts",
+    "prebuild:bundle": "npm run typecheck",
     "test": "vitest",
     "typecheck": "tsc --noEmit"
   },
+  "files": [
+    "hooks/dist/",
+    "hooks/hooks.json",
+    "dist/mcp/",
+    ".claude/commands/bayesian/",
+    ".claude-plugin/"
+  ],
   "dependencies": {
     "@anthropic-ai/sdk": "^0.74.0",
     "@modelcontextprotocol/sdk": "^1.26.0",
@@ -20,6 +29,7 @@
   "devDependencies": {
     "@types/better-sqlite3": "^7.6.0",
     "@types/uuid": "^10.0.0",
+    "esbuild": "^0.27.3",
     "tsx": "^4.0.0",
     "typescript": "^5.0.0",
     "vitest": "^3.0.0"
