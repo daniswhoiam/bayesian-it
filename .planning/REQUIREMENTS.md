@@ -62,7 +62,7 @@ All v1.0 requirements have been implemented and validated across 8 phases (148 t
 
 ### DOCS — Documentation
 
-- [ ] **DOCS-01**: README includes installation instructions, feature overview, and usage guide
+- [x] **DOCS-01**: README includes installation instructions, feature overview, and usage guide
 - [x] **DOCS-02**: First install shows onboarding message with next steps
 
 ## Future Requirements (Deferred)
@@ -136,7 +136,7 @@ All v1.0 requirements have been implemented and validated across 8 phases (148 t
 | DIST-06 | Phase 12 | Complete |
 | DIST-07 | Phase 13 | Complete |
 | DIST-08 | Phase 11 | Complete |
-| DOCS-01 | Phase 13 | Pending |
+| DOCS-01 | Phase 13 | Complete |
 | DOCS-02 | Phase 13 | Complete |
 
 **Coverage:**

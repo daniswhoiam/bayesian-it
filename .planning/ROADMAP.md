@@ -7,7 +7,7 @@ This roadmap delivers a Bayesian learning system for Claude Code that captures c
 ## Milestones
 
 - :white_check_mark: **v1.0 Core Learning Loop** - Phases 1-8 + 6.1 (shipped 2026-02-13)
-- :construction: **v1.1 Plugin Distribution & UX** - Phases 9-13 (in progress)
+- :white_check_mark: **v1.1 Plugin Distribution & UX** - Phases 9-13 (shipped 2026-02-19)
 
 ## Phases
 
