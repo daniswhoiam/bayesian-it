@@ -9,19 +9,19 @@ See: .planning/PROJECT.md (updated 2026-02-18)
 
 ## Current Position
 
-Phase: 10 of 13 (Auto-Behavior Fragment)
-Plan: 1 of 2
-Status: Plan 01 complete — session-start injection logic implemented
-Last activity: 2026-02-19 — Plan 01 complete (buildSessionContext with confidence-to-authority framing)
+Phase: 10 of 13 (Auto-Behavior Fragment) -- COMPLETE
+Plan: 2 of 2
+Status: Phase 10 complete -- all plans executed
+Last activity: 2026-02-19 -- Plan 02 complete (hook wiring, hooks.json, CLAUDE.md fragment)
 
-Progress: [######################........] 73% (v1.0 complete, v1.1 phase 10 plan 01 done)
+Progress: [########################......] 77% (v1.0 complete, v1.1 phase 10 done)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 24 (v1.0: 20, v1.1: 4)
+- Total plans completed: 25 (v1.0: 20, v1.1: 5)
 - Average duration: 3min
-- Total execution time: ~1 hour
+- Total execution time: ~1 hour 2min
 
 **By Phase:**
 
@@ -30,7 +30,7 @@ Progress: [######################........] 73% (v1.0 complete, v1.1 phase 10 pla
 | 1 - Foundation & Storage | 1 | 3min | 3min |
 | 2-8 - (v1.0 remaining) | 19 | ~57min | ~3min |
 | 9 - Slash Commands | 3 | 8min | 3min |
-| 10 - Auto-Behavior Fragment | 1 | 3min | 3min |
+| 10 - Auto-Behavior Fragment | 2 | 5min | 2.5min |
 
 **Recent Trend:**
 - v1.0 velocity: ~3min per plan
@@ -58,6 +58,7 @@ Recent decisions affecting current work:
 - **Confidence-to-authority framing** — very_high=directive (Always/Never), high=observational (tends to/has problems when) for session-start injection. (2026-02-19)
 - **500-char budget with greedy line addition** — Preamble + lines added until next would exceed 500 chars; very_high patterns prioritized. (2026-02-19)
 - **Strip negative prefixes on anti-patterns** — "Do not"/"Avoid" stripped before "Never" framing to avoid double negation. (2026-02-19)
+- **SessionStart first in hooks.json** — Placed before PostToolUse/Stop for chronological readability. (2026-02-19)
 
 ### Pending Todos
 
@@ -76,5 +77,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-19
-Stopped at: Completed 10-01-PLAN.md
-Resume file: .planning/phases/10-auto-behavior-fragment/10-01-SUMMARY.md
+Stopped at: Completed 10-02-PLAN.md (Phase 10 complete)
+Resume file: .planning/phases/10-auto-behavior-fragment/10-02-SUMMARY.md

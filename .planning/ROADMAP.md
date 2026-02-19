@@ -35,7 +35,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 ### v1.1 Plugin Distribution & UX (Phases 9-13)
 
 - [x] **Phase 9: Slash Commands** - Five user-facing commands wrapping existing MCP tools (completed 2026-02-18)
-- [ ] **Phase 10: Auto-Behavior Fragment** - Session-start playbook injection via CLAUDE.md
+- [x] **Phase 10: Auto-Behavior Fragment** - Session-start playbook injection via CLAUDE.md (completed 2026-02-19)
 - [ ] **Phase 11: Build Pipeline** - Pre-compiled CJS bundles eliminating tsx runtime dependency
 - [ ] **Phase 12: npm Installer** - Global/local installation with hooks and MCP auto-registration
 - [ ] **Phase 13: Package & Distribution** - Plugin manifest, documentation, and npm publishing
@@ -269,7 +269,7 @@ Phases execute in numeric order. Phases 9 and 10 can run in parallel (both pure 
 | 7. Counterfactual Reasoning | v1.0 | 2/2 | Complete | 2026-02-13 |
 | 8. Cold Start Mitigation | v1.0 | 3/3 | Complete | 2026-02-13 |
 | 9. Slash Commands | v1.1 | Complete    | 2026-02-18 | - |
-| 10. Auto-Behavior Fragment | 1/2 | In Progress|  | - |
+| 10. Auto-Behavior Fragment | 2/2 | Complete   | 2026-02-19 | - |
 | 11. Build Pipeline | v1.1 | 0/? | Not started | - |
 | 12. npm Installer | v1.1 | 0/? | Not started | - |
 | 13. Package & Distribution | v1.1 | 0/? | Not started | - |
