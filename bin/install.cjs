@@ -29,9 +29,9 @@ function printUsage() {
 bayesian-it v${pkg} -- Adaptive coding pattern learning for Claude Code
 
 Usage:
-  npx bayesian-it --global     Install globally to ~/.claude/
-  npx bayesian-it --local      Install locally to ./.claude/
-  npx bayesian-it --uninstall  Remove bayesian-it configuration
+  npx claude-bayesian-playbook --global     Install globally to ~/.claude/
+  npx claude-bayesian-playbook --local      Install locally to ./.claude/
+  npx claude-bayesian-playbook --uninstall  Remove bayesian-it configuration
 
 Options:
   --global       Install to ~/.claude/ (shared across projects)
@@ -401,6 +401,10 @@ function install(isGlobal) {
     console.log('  }');
   }
 
+  console.log('');
+  console.log('Installed: 2 hooks, 1 MCP server, 5 slash commands.');
+  console.log('Try /bayesian:status to verify. Then just code -- episodes capture automatically.');
+  console.log('Run /bayesian:analyze after a few sessions to extract patterns.');
   console.log('');
 }
 
