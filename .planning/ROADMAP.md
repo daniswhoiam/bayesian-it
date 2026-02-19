@@ -138,7 +138,7 @@ The pitfalls research recommends keeping the Anthropic API call as a fallback (P
 | 11. Build Pipeline | v1.1 | 2/2 | Complete | 2026-02-19 |
 | 12. npm Installer | v1.1 | 2/2 | Complete | 2026-02-19 |
 | 13. Package & Distribution | v1.1 | 2/2 | Complete | 2026-02-19 |
-| 14. MCP Data Tools | v1.2 | 0/2 | Planned | — |
+| 14. MCP Data Tools | 1/2 | In Progress|  | — |
 | 15. Analyze Command Migration | v1.2 | — | Blocked by 14 | — |
 | 16. SDK Removal & Cleanup | v1.2 | — | Blocked by 15 | — |
 

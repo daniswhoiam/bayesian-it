@@ -9,19 +9,19 @@ See: .planning/PROJECT.md (updated 2026-02-19)
 
 ## Current Position
 
-Phase: Not started (defining requirements)
-Plan: —
-Status: Defining requirements
-Last activity: 2026-02-19 — Milestone v1.2 started
+Phase: 14 of 16 — MCP Data Tools
+Plan: 1 of 2 complete
+Status: Executing phase
+Last activity: 2026-02-19 — Completed 14-01 (schema extraction + get_unanalyzed_episodes tool)
 
-Progress: [░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░] 0%
+Progress: [█████░░░░░░░░░░░░░░░░░░░░░░░░░░░] 17%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 31 (v1.0: 20, v1.1: 11)
+- Total plans completed: 32 (v1.0: 20, v1.1: 11, v1.2: 1)
 - Average duration: 3min
-- Total execution time: ~1 hour 17min
+- Total execution time: ~1 hour 20min
 
 **By Milestone:**
 
@@ -29,10 +29,14 @@ Progress: [░░░░░░░░░░░░░░░░░░░░░░░
 |-----------|--------|-------|----------|
 | v1.0 Core Learning Loop | 9 | 20 | ~60min |
 | v1.1 Plugin Distribution & UX | 5 | 11 | ~28min |
+| v1.2 Zero-Config Analysis | 1 (in progress) | 1 | ~3min |
 
 ## Accumulated Context
 
 ### Decisions
+
+- **14-01**: Extracted schema to dedicated module for dual consumption by Anthropic SDK pipeline and MCP data-plane
+- **14-01**: Concurrency guard queries scribe_runs table for 'running' status before creating new run
 
 Decisions are logged in PROJECT.md Key Decisions table.
 
@@ -48,5 +52,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-19
-Stopped at: Milestone v1.1 archived
-Next: `/gsd:new-milestone` to start next milestone
+Stopped at: Completed 14-01-PLAN.md (schema extraction + get_unanalyzed_episodes tool)
+Next: Execute 14-02-PLAN.md (write_patterns tool)
