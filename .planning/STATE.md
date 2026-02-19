@@ -5,21 +5,21 @@
 See: .planning/PROJECT.md (updated 2026-02-18)
 
 **Core value:** Learn what actually works in YOUR codebase from YOUR coding sessions — evidence-based patterns with explicit confidence levels.
-**Current focus:** Phase 9 — Slash Commands (v1.1 Plugin Distribution & UX)
+**Current focus:** Phase 10 — Auto-Behavior Fragment (v1.1 Plugin Distribution & UX)
 
 ## Current Position
 
-Phase: 9 of 13 (Slash Commands)
-Plan: 3 of 3
-Status: Plan 03 complete — phase 9 complete
-Last activity: 2026-02-18 — Plan 03 complete (interactive slash commands: explain + review)
+Phase: 10 of 13 (Auto-Behavior Fragment)
+Plan: 1 of 2
+Status: Plan 01 complete — session-start injection logic implemented
+Last activity: 2026-02-19 — Plan 01 complete (buildSessionContext with confidence-to-authority framing)
 
-Progress: [#####################.........] 70% (v1.0 complete, v1.1 phase 9 in progress)
+Progress: [######################........] 73% (v1.0 complete, v1.1 phase 10 plan 01 done)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 23 (v1.0: 20, v1.1: 3)
+- Total plans completed: 24 (v1.0: 20, v1.1: 4)
 - Average duration: 3min
 - Total execution time: ~1 hour
 
@@ -30,6 +30,7 @@ Progress: [#####################.........] 70% (v1.0 complete, v1.1 phase 9 in p
 | 1 - Foundation & Storage | 1 | 3min | 3min |
 | 2-8 - (v1.0 remaining) | 19 | ~57min | ~3min |
 | 9 - Slash Commands | 3 | 8min | 3min |
+| 10 - Auto-Behavior Fragment | 1 | 3min | 3min |
 
 **Recent Trend:**
 - v1.0 velocity: ~3min per plan
@@ -54,6 +55,9 @@ Recent decisions affecting current work:
 - **Hybrid pattern lookup for explain** — Argument search with fallback numbered list selection. (2026-02-18)
 - **In-prompt Wilson score computation** — Computed from raw counts, not stored in pattern metadata. (2026-02-18)
 - **Soft-delete for rejected patterns** — review_status metadata field via update_pattern, not physical removal. (2026-02-18)
+- **Confidence-to-authority framing** — very_high=directive (Always/Never), high=observational (tends to/has problems when) for session-start injection. (2026-02-19)
+- **500-char budget with greedy line addition** — Preamble + lines added until next would exceed 500 chars; very_high patterns prioritized. (2026-02-19)
+- **Strip negative prefixes on anti-patterns** — "Do not"/"Avoid" stripped before "Never" framing to avoid double negation. (2026-02-19)
 
 ### Pending Todos
 
@@ -71,6 +75,6 @@ None yet.
 
 ## Session Continuity
 
-Last session: 2026-02-18
-Stopped at: Phase 10 context gathered
-Resume file: .planning/phases/10-auto-behavior-fragment/10-CONTEXT.md
+Last session: 2026-02-19
+Stopped at: Completed 10-01-PLAN.md
+Resume file: .planning/phases/10-auto-behavior-fragment/10-01-SUMMARY.md

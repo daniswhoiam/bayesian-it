@@ -269,7 +269,7 @@ Phases execute in numeric order. Phases 9 and 10 can run in parallel (both pure 
 | 7. Counterfactual Reasoning | v1.0 | 2/2 | Complete | 2026-02-13 |
 | 8. Cold Start Mitigation | v1.0 | 3/3 | Complete | 2026-02-13 |
 | 9. Slash Commands | v1.1 | Complete    | 2026-02-18 | - |
-| 10. Auto-Behavior Fragment | v1.1 | 0/? | Not started | - |
+| 10. Auto-Behavior Fragment | 1/2 | In Progress|  | - |
 | 11. Build Pipeline | v1.1 | 0/? | Not started | - |
 | 12. npm Installer | v1.1 | 0/? | Not started | - |
 | 13. Package & Distribution | v1.1 | 0/? | Not started | - |

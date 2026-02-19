@@ -46,8 +46,8 @@ All v1.0 requirements have been implemented and validated across 8 phases (148 t
 
 ### AUTO — Auto-Behaviors
 
-- [ ] **AUTO-01**: High-confidence playbook patterns are automatically injected into session context at session start via SessionStart hook
-- [ ] **AUTO-02**: Auto-behaviors degrade gracefully when hooks fail (manual slash command fallbacks always available)
+- [x] **AUTO-01**: High-confidence playbook patterns are automatically injected into session context at session start via SessionStart hook
+- [x] **AUTO-02**: Auto-behaviors degrade gracefully when hooks fail (manual slash command fallbacks always available)
 
 ### DIST — Distribution
 
@@ -126,8 +126,8 @@ All v1.0 requirements have been implemented and validated across 8 phases (148 t
 | CMD-03 | Phase 9 | Complete |
 | CMD-04 | Phase 9 | Complete |
 | CMD-05 | Phase 9 | Complete |
-| AUTO-01 | Phase 10 | Pending |
-| AUTO-02 | Phase 10 | Pending |
+| AUTO-01 | Phase 10 | Complete |
+| AUTO-02 | Phase 10 | Complete |
 | DIST-01 | Phase 12 | Pending |
 | DIST-02 | Phase 12 | Pending |
 | DIST-03 | Phase 12 | Pending |
