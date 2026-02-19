@@ -9,19 +9,19 @@ See: .planning/PROJECT.md (updated 2026-02-18)
 
 ## Current Position
 
-Phase: 12 of 13 (Installer & Config) -- PHASE COMPLETE
+Phase: 13 of 13 (Package Distribution) -- PHASE COMPLETE -- v1.1 COMPLETE
 Plan: 2 of 2
-Status: Phase 12 complete (installer + uninstall)
-Last activity: 2026-02-19 -- Plan 12-02 complete (uninstall handler with preserve-other-plugins)
+Status: Phase 13 complete (package metadata, README, npm pack verified)
+Last activity: 2026-02-19 -- Plan 13-02 complete (README rewrite for npm consumers, npm pack verification)
 
-Progress: [##############################] 95% (v1.0 complete, v1.1 phase 12 done, phase 13 remaining)
+Progress: [################################] 100% (v1.0 complete, v1.1 complete)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 29 (v1.0: 20, v1.1: 9)
+- Total plans completed: 31 (v1.0: 20, v1.1: 11)
 - Average duration: 3min
-- Total execution time: ~1 hour 13min
+- Total execution time: ~1 hour 17min
 
 **By Phase:**
 
@@ -33,6 +33,7 @@ Progress: [##############################] 95% (v1.0 complete, v1.1 phase 12 don
 | 10 - Auto-Behavior Fragment | 2 | 5min | 2.5min |
 | 11 - Build Pipeline | 2 | 5min | 2.5min |
 | 12 - npm Installer | 2 | 6min | 3min |
+| 13 - Package Distribution | 2 | 4min | 2min |
 
 **Recent Trend:**
 - v1.0 velocity: ~3min per plan
@@ -68,6 +69,10 @@ Recent decisions affecting current work:
 - **Filter-not-overwrite for hook removal** — removeHooks uses Array.filter() per event key, preserving other plugins' entries through uninstall. (2026-02-19)
 - **Empty hook arrays preserved on uninstall** — Other plugins may expect hook event keys to exist even if empty. (2026-02-19)
 - **Auto-detect installation scope** — --uninstall without --global/--local checks both paths, errors if ambiguous. (2026-02-19)
+- **Minimal plugin manifest** — Only name, version, description in plugin.json; no author/repo/keywords fields. (2026-02-19)
+- **Placeholder copyright holder** — 'bayesian-it contributors' in LICENSE; user can update before publish. (2026-02-19)
+- **Remove MCP Tools table from README** — Internal implementation detail; users interact via slash commands. (2026-02-19)
+- **ASCII-safe diagram in README** — Used + and | chars instead of Unicode box-drawing for wider terminal compatibility. (2026-02-19)
 
 ### Pending Todos
 
@@ -86,5 +91,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-19
-Stopped at: Completed 12-02-PLAN.md (Phase 12 complete)
-Resume file: .planning/phases/12-npm-installer/12-02-SUMMARY.md
+Stopped at: Completed 13-02-PLAN.md (Phase 13 complete, v1.1 milestone complete)
+Resume file: .planning/phases/13-package-distribution/13-02-SUMMARY.md

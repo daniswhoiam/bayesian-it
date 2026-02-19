@@ -38,7 +38,7 @@ Decimal phases appear between their surrounding integers in numeric order.
 - [x] **Phase 10: Auto-Behavior Fragment** - Session-start playbook injection via CLAUDE.md (completed 2026-02-19)
 - [x] **Phase 11: Build Pipeline** - Pre-compiled CJS bundles eliminating tsx runtime dependency (completed 2026-02-19)
 - [x] **Phase 12: npm Installer** - Global/local installation with hooks and MCP auto-registration (completed 2026-02-19)
-- [ ] **Phase 13: Package & Distribution** - Plugin manifest, documentation, and npm publishing
+- [x] **Phase 13: Package & Distribution** - Plugin manifest, documentation, and npm publishing (completed 2026-02-19)
 
 ## Phase Details
 
@@ -261,8 +261,8 @@ Plans:
 **Plans**: 2 plans
 
 Plans:
-- [ ] 13-01-PLAN.md — Package metadata, plugin manifest, LICENSE, installer onboarding message
-- [ ] 13-02-PLAN.md — README rewrite for npm consumers, npm pack verification
+- [x] 13-01-PLAN.md — Package metadata, plugin manifest, LICENSE, installer onboarding message
+- [x] 13-02-PLAN.md — README rewrite for npm consumers, npm pack verification
 
 ## Progress
 
@@ -284,7 +284,7 @@ Phases execute in numeric order. Phases 9 and 10 can run in parallel (both pure 
 | 10. Auto-Behavior Fragment | 2/2 | Complete    | 2026-02-19 | - |
 | 11. Build Pipeline | 2/2 | Complete    | 2026-02-19 | - |
 | 12. npm Installer | 2/2 | Complete    | 2026-02-19 | - |
-| 13. Package & Distribution | v1.1 | 0/? | Not started | - |
+| 13. Package & Distribution | 2/2 | Complete   | 2026-02-19 | - |
 
 ---
 *Roadmap created: 2026-02-13*

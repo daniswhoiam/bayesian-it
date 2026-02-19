@@ -57,13 +57,13 @@ All v1.0 requirements have been implemented and validated across 8 phases (148 t
 - [x] **DIST-04**: Installer registers MCP server in .mcp.json with correct project-relative CWD
 - [x] **DIST-05**: Installer copies slash command files to target .claude/ directory
 - [x] **DIST-06**: User can cleanly remove bayesian-it via `npx bayesian-it --uninstall`
-- [ ] **DIST-07**: Plugin manifest (.claude-plugin/plugin.json) enables marketplace distribution
+- [x] **DIST-07**: Plugin manifest (.claude-plugin/plugin.json) enables marketplace distribution
 - [x] **DIST-08**: Hook and MCP entry points are pre-compiled CJS bundles (no tsx runtime dependency)
 
 ### DOCS — Documentation
 
 - [ ] **DOCS-01**: README includes installation instructions, feature overview, and usage guide
-- [ ] **DOCS-02**: First install shows onboarding message with next steps
+- [x] **DOCS-02**: First install shows onboarding message with next steps
 
 ## Future Requirements (Deferred)
 
@@ -134,10 +134,10 @@ All v1.0 requirements have been implemented and validated across 8 phases (148 t
 | DIST-04 | Phase 12 | Complete |
 | DIST-05 | Phase 12 | Complete |
 | DIST-06 | Phase 12 | Complete |
-| DIST-07 | Phase 13 | Pending |
+| DIST-07 | Phase 13 | Complete |
 | DIST-08 | Phase 11 | Complete |
 | DOCS-01 | Phase 13 | Pending |
-| DOCS-02 | Phase 13 | Pending |
+| DOCS-02 | Phase 13 | Complete |
 
 **Coverage:**
 - v1.0 requirements: 15/15 mapped (all complete)
