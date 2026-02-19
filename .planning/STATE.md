@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-02-18)
 
 **Core value:** Learn what actually works in YOUR codebase from YOUR coding sessions — evidence-based patterns with explicit confidence levels.
-**Current focus:** Phase 10 — Auto-Behavior Fragment (v1.1 Plugin Distribution & UX)
+**Current focus:** Phase 11 — Build Pipeline (v1.1 Plugin Distribution & UX)
 
 ## Current Position
 
-Phase: 10 of 13 (Auto-Behavior Fragment) -- COMPLETE
-Plan: 2 of 2
-Status: Phase 10 complete -- all plans executed
-Last activity: 2026-02-19 -- Plan 02 complete (hook wiring, hooks.json, CLAUDE.md fragment)
+Phase: 11 of 13 (Build Pipeline)
+Plan: 1 of 2
+Status: Plan 01 complete (esbuild build script, npm pack whitelist)
+Last activity: 2026-02-19 -- Plan 01 complete (CJS bundling, files whitelist)
 
-Progress: [########################......] 77% (v1.0 complete, v1.1 phase 10 done)
+Progress: [##########################....] 82% (v1.0 complete, v1.1 phase 11 plan 01 done)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 25 (v1.0: 20, v1.1: 5)
+- Total plans completed: 26 (v1.0: 20, v1.1: 6)
 - Average duration: 3min
-- Total execution time: ~1 hour 2min
+- Total execution time: ~1 hour 5min
 
 **By Phase:**
 
@@ -31,6 +31,7 @@ Progress: [########################......] 77% (v1.0 complete, v1.1 phase 10 don
 | 2-8 - (v1.0 remaining) | 19 | ~57min | ~3min |
 | 9 - Slash Commands | 3 | 8min | 3min |
 | 10 - Auto-Behavior Fragment | 2 | 5min | 2.5min |
+| 11 - Build Pipeline | 1 | 3min | 3min |
 
 **Recent Trend:**
 - v1.0 velocity: ~3min per plan
@@ -59,6 +60,8 @@ Recent decisions affecting current work:
 - **500-char budget with greedy line addition** — Preamble + lines added until next would exceed 500 chars; very_high patterns prioritized. (2026-02-19)
 - **Strip negative prefixes on anti-patterns** — "Do not"/"Avoid" stripped before "Never" framing to avoid double negation. (2026-02-19)
 - **SessionStart first in hooks.json** — Placed before PostToolUse/Stop for chronological readability. (2026-02-19)
+- **Strip-shebang esbuild plugin** — Source shebangs leak into CJS bundles; onLoad plugin strips them so only banner shebang appears. (2026-02-19)
+- **Bundle all deps except better-sqlite3** — Pure JS deps bundled inline for self-contained distribution; only native addon external. (2026-02-19)
 
 ### Pending Todos
 
@@ -77,5 +80,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-19
-Stopped at: Completed 10-02-PLAN.md (Phase 10 complete)
-Resume file: .planning/phases/10-auto-behavior-fragment/10-02-SUMMARY.md
+Stopped at: Completed 11-01-PLAN.md
+Resume file: .planning/phases/11-build-pipeline/11-01-SUMMARY.md

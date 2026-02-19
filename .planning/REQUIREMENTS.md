@@ -58,7 +58,7 @@ All v1.0 requirements have been implemented and validated across 8 phases (148 t
 - [ ] **DIST-05**: Installer copies slash command files to target .claude/ directory
 - [ ] **DIST-06**: User can cleanly remove bayesian-it via `npx bayesian-it --uninstall`
 - [ ] **DIST-07**: Plugin manifest (.claude-plugin/plugin.json) enables marketplace distribution
-- [ ] **DIST-08**: Hook and MCP entry points are pre-compiled CJS bundles (no tsx runtime dependency)
+- [x] **DIST-08**: Hook and MCP entry points are pre-compiled CJS bundles (no tsx runtime dependency)
 
 ### DOCS — Documentation
 
@@ -135,7 +135,7 @@ All v1.0 requirements have been implemented and validated across 8 phases (148 t
 | DIST-05 | Phase 12 | Pending |
 | DIST-06 | Phase 12 | Pending |
 | DIST-07 | Phase 13 | Pending |
-| DIST-08 | Phase 11 | Pending |
+| DIST-08 | Phase 11 | Complete |
 | DOCS-01 | Phase 13 | Pending |
 | DOCS-02 | Phase 13 | Pending |
 
