@@ -29,5 +29,11 @@ export interface StopInput extends HookBaseInput {
   stop_hook_active: boolean;
 }
 
+/** Input for SessionStart hook events. */
+export interface SessionStartInput extends HookBaseInput {
+  hook_event_name: 'SessionStart';
+  source: string; // "startup", "clear", "compact"
+}
+
 /** Union of all supported hook inputs. */
-export type HookInput = PostToolUseInput | StopInput;
+export type HookInput = PostToolUseInput | StopInput | SessionStartInput;
