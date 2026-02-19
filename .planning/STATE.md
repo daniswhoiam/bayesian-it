@@ -10,18 +10,18 @@ See: .planning/PROJECT.md (updated 2026-02-18)
 ## Current Position
 
 Phase: 12 of 13 (Installer & Config)
-Plan: 0 of ? (phase not yet planned)
-Status: Phase 11 complete (CJS bundling + wiring)
-Last activity: 2026-02-19 -- Phase 11 complete (all hooks and MCP server wired to CJS bundles)
+Plan: 1 of 2
+Status: Plan 12-01 complete (installer script)
+Last activity: 2026-02-19 -- Plan 12-01 complete (installer script with --global/--local modes)
 
-Progress: [############################..] 88% (v1.0 complete, v1.1 phase 11 done)
+Progress: [#############################.] 92% (v1.0 complete, v1.1 phase 12 plan 01 done)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 27 (v1.0: 20, v1.1: 7)
+- Total plans completed: 28 (v1.0: 20, v1.1: 8)
 - Average duration: 3min
-- Total execution time: ~1 hour 7min
+- Total execution time: ~1 hour 10min
 
 **By Phase:**
 
@@ -32,6 +32,7 @@ Progress: [############################..] 88% (v1.0 complete, v1.1 phase 11 don
 | 9 - Slash Commands | 3 | 8min | 3min |
 | 10 - Auto-Behavior Fragment | 2 | 5min | 2.5min |
 | 11 - Build Pipeline | 2 | 5min | 2.5min |
+| 12 - npm Installer | 1 | 3min | 3min |
 
 **Recent Trend:**
 - v1.0 velocity: ~3min per plan
@@ -62,6 +63,8 @@ Recent decisions affecting current work:
 - **SessionStart first in hooks.json** — Placed before PostToolUse/Stop for chronological readability. (2026-02-19)
 - **Strip-shebang esbuild plugin** — Source shebangs leak into CJS bundles; onLoad plugin strips them so only banner shebang appears. (2026-02-19)
 - **Bundle all deps except better-sqlite3** — Pure JS deps bundled inline for self-contained distribution; only native addon external. (2026-02-19)
+- **Installer uses .cjs extension** — Project has type:module so .js files are ESM. Installer needs CJS require() for zero-dependency npx cold starts. (2026-02-19)
+- **better-sqlite3 installed in target dir** — npm install --production inside bayesian-it/ directory ensures native module compiled for user's platform/Node version. (2026-02-19)
 
 ### Pending Todos
 
@@ -80,5 +83,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-19
-Stopped at: Completed 11-02-PLAN.md (Phase 11 complete)
-Resume file: .planning/phases/11-build-pipeline/11-02-SUMMARY.md
+Stopped at: Completed 12-01-PLAN.md
+Resume file: .planning/phases/12-npm-installer/12-01-SUMMARY.md

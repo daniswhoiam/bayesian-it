@@ -51,11 +51,11 @@ All v1.0 requirements have been implemented and validated across 8 phases (148 t
 
 ### DIST — Distribution
 
-- [ ] **DIST-01**: User can install bayesian-it globally via `npx bayesian-it --global`
-- [ ] **DIST-02**: User can install bayesian-it locally via `npx bayesian-it --local`
-- [ ] **DIST-03**: Installer registers hooks in settings.json via read-merge-write (never overwrites existing config)
-- [ ] **DIST-04**: Installer registers MCP server in .mcp.json with correct project-relative CWD
-- [ ] **DIST-05**: Installer copies slash command files to target .claude/ directory
+- [x] **DIST-01**: User can install bayesian-it globally via `npx bayesian-it --global`
+- [x] **DIST-02**: User can install bayesian-it locally via `npx bayesian-it --local`
+- [x] **DIST-03**: Installer registers hooks in settings.json via read-merge-write (never overwrites existing config)
+- [x] **DIST-04**: Installer registers MCP server in .mcp.json with correct project-relative CWD
+- [x] **DIST-05**: Installer copies slash command files to target .claude/ directory
 - [ ] **DIST-06**: User can cleanly remove bayesian-it via `npx bayesian-it --uninstall`
 - [ ] **DIST-07**: Plugin manifest (.claude-plugin/plugin.json) enables marketplace distribution
 - [x] **DIST-08**: Hook and MCP entry points are pre-compiled CJS bundles (no tsx runtime dependency)
@@ -128,11 +128,11 @@ All v1.0 requirements have been implemented and validated across 8 phases (148 t
 | CMD-05 | Phase 9 | Complete |
 | AUTO-01 | Phase 10 | Complete |
 | AUTO-02 | Phase 10 | Complete |
-| DIST-01 | Phase 12 | Pending |
-| DIST-02 | Phase 12 | Pending |
-| DIST-03 | Phase 12 | Pending |
-| DIST-04 | Phase 12 | Pending |
-| DIST-05 | Phase 12 | Pending |
+| DIST-01 | Phase 12 | Complete |
+| DIST-02 | Phase 12 | Complete |
+| DIST-03 | Phase 12 | Complete |
+| DIST-04 | Phase 12 | Complete |
+| DIST-05 | Phase 12 | Complete |
 | DIST-06 | Phase 12 | Pending |
 | DIST-07 | Phase 13 | Pending |
 | DIST-08 | Phase 11 | Complete |

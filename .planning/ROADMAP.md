@@ -279,7 +279,7 @@ Phases execute in numeric order. Phases 9 and 10 can run in parallel (both pure 
 | 9. Slash Commands | v1.1 | Complete    | 2026-02-18 | - |
 | 10. Auto-Behavior Fragment | 2/2 | Complete    | 2026-02-19 | - |
 | 11. Build Pipeline | 2/2 | Complete    | 2026-02-19 | - |
-| 12. npm Installer | v1.1 | 0/2 | Not started | - |
+| 12. npm Installer | 1/2 | In Progress|  | - |
 | 13. Package & Distribution | v1.1 | 0/? | Not started | - |
 
 ---
