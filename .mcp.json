@@ -5,8 +5,8 @@
       "args": ["-y", "@upstash/context7-mcp@latest"]
     },
     "bayesian-playbook": {
-      "command": "npx",
-      "args": ["tsx", "src/mcp/index.ts"]
+      "command": "node",
+      "args": ["dist/mcp/index.cjs"]
     }
   }
 }
