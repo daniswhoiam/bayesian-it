@@ -405,6 +405,159 @@ function install(isGlobal) {
 }
 
 // ---------------------------------------------------------------------------
+// Uninstall
+// ---------------------------------------------------------------------------
+
+function removeHooks(settings) {
+  if (!settings.hooks) return;
+
+  for (const event of Object.keys(settings.hooks)) {
+    if (!Array.isArray(settings.hooks[event])) continue;
+    settings.hooks[event] = settings.hooks[event].filter(
+      (entry) =>
+        !(
+          entry.hooks &&
+          entry.hooks.some(
+            (h) => h.command && h.command.includes(PLUGIN_NAME)
+          )
+        )
+    );
+    // Leave empty arrays -- other plugins may expect the key to exist
+  }
+}
+
+function removeMcp(mcpPath) {
+  if (!fs.existsSync(mcpPath)) return;
+
+  let mcp;
+  try {
+    mcp = JSON.parse(fs.readFileSync(mcpPath, 'utf8'));
+  } catch {
+    return;
+  }
+
+  if (mcp.mcpServers && mcp.mcpServers[MCP_SERVER_NAME]) {
+    backupFile(mcpPath);
+    delete mcp.mcpServers[MCP_SERVER_NAME];
+    fs.writeFileSync(mcpPath, JSON.stringify(mcp, null, 2) + '\n');
+    console.log('  Removed MCP server: ' + MCP_SERVER_NAME);
+  } else {
+    console.log('  No MCP server entry found (skipped)');
+  }
+}
+
+function removeFragment(claudeMdPath) {
+  if (!fs.existsSync(claudeMdPath)) {
+    console.log('  No CLAUDE.md found (skipped)');
+    return;
+  }
+
+  let content = fs.readFileSync(claudeMdPath, 'utf8');
+  const regex = new RegExp(
+    `${escapeRegex(FRAGMENT_START)}[\\s\\S]*?${escapeRegex(FRAGMENT_END)}\\n?`,
+    'g'
+  );
+
+  if (!regex.test(content)) {
+    console.log('  No bayesian-it fragment in CLAUDE.md (skipped)');
+    return;
+  }
+
+  backupFile(claudeMdPath);
+  content = content.replace(regex, '');
+
+  // Collapse 3+ consecutive newlines to 2
+  content = content.replace(/\n{3,}/g, '\n\n');
+
+  // If file is now empty/whitespace-only, delete it
+  if (content.trim() === '') {
+    fs.unlinkSync(claudeMdPath);
+    console.log('  Removed CLAUDE.md (was empty after fragment removal)');
+  } else {
+    fs.writeFileSync(claudeMdPath, content);
+    console.log('  Removed bayesian-it fragment from CLAUDE.md');
+  }
+}
+
+function uninstall(isGlobal) {
+  const targetDir = isGlobal
+    ? getGlobalDir()
+    : path.join(process.cwd(), '.claude');
+
+  const bayesianDir = path.join(targetDir, PLUGIN_NAME);
+  const mode = isGlobal ? 'global' : 'local';
+
+  console.log(`\nUninstalling bayesian-it (${mode}) from ${targetDir}\n`);
+
+  // 1. Remove bayesian-it directory (hooks, MCP bundles, VERSION, node_modules)
+  console.log('Removing files:');
+  if (fs.existsSync(bayesianDir)) {
+    fs.rmSync(bayesianDir, { recursive: true });
+    console.log('  Removed: ' + bayesianDir);
+  } else {
+    console.log('  bayesian-it directory not found (skipped)');
+  }
+
+  // 2. Remove slash commands
+  const cmdDir = path.join(targetDir, 'commands', 'bayesian');
+  if (fs.existsSync(cmdDir)) {
+    fs.rmSync(cmdDir, { recursive: true });
+    console.log('  Removed: ' + cmdDir);
+  } else {
+    console.log('  Slash commands directory not found (skipped)');
+  }
+
+  // 3. Clean hook entries from settings.json
+  console.log('\nCleaning settings.json:');
+  const settingsPath = path.join(targetDir, 'settings.json');
+  if (fs.existsSync(settingsPath)) {
+    backupFile(settingsPath);
+    const settings = readSettings(settingsPath);
+    removeHooks(settings);
+    writeSettings(settingsPath, settings);
+    console.log('  Removed bayesian-it hook entries');
+  } else {
+    console.log('  No settings.json found (skipped)');
+  }
+
+  // 4. Clean MCP server from .mcp.json
+  console.log('\nCleaning .mcp.json:');
+  const mcpPath = path.join(process.cwd(), '.mcp.json');
+  removeMcp(mcpPath);
+
+  // 5. Remove CLAUDE.md fragment
+  console.log('\nCleaning CLAUDE.md:');
+  const claudeMdPath = path.join(process.cwd(), 'CLAUDE.md');
+  removeFragment(claudeMdPath);
+
+  // 6. Print summary
+  console.log('\n---');
+  console.log(`bayesian-it uninstalled successfully (${mode})!\n`);
+}
+
+function detectInstallation() {
+  const globalDir = path.join(getGlobalDir(), PLUGIN_NAME);
+  const localDir = path.join(process.cwd(), '.claude', PLUGIN_NAME);
+  const globalExists = fs.existsSync(globalDir);
+  const localExists = fs.existsSync(localDir);
+
+  if (globalExists && localExists) {
+    console.error('Error: Both global and local installations found.');
+    console.error('  Global: ' + globalDir);
+    console.error('  Local:  ' + localDir);
+    console.error('Please specify --global or --local to choose which to uninstall.');
+    process.exit(1);
+  }
+  if (globalExists) return true; // isGlobal
+  if (localExists) return false; // isLocal
+  console.error('Error: No bayesian-it installation found.');
+  console.error('  Checked global: ' + globalDir);
+  console.error('  Checked local:  ' + localDir);
+  console.error('Please specify --global or --local.');
+  process.exit(1);
+}
+
+// ---------------------------------------------------------------------------
 // Arg parsing and main
 // ---------------------------------------------------------------------------
 
@@ -422,8 +575,28 @@ function main() {
   }
 
   if (hasUninstall) {
-    console.log('Uninstall not yet implemented');
-    process.exit(1);
+    if (hasGlobal && hasLocal) {
+      console.error('Error: Cannot use both --global and --local. Choose one.');
+      process.exit(1);
+    }
+
+    let isGlobal;
+    if (hasGlobal) {
+      isGlobal = true;
+    } else if (hasLocal) {
+      isGlobal = false;
+    } else {
+      isGlobal = detectInstallation();
+    }
+
+    try {
+      uninstall(isGlobal);
+    } catch (err) {
+      console.error('\nError during uninstall:');
+      console.error(err.message || String(err));
+      process.exit(1);
+    }
+    return;
   }
 
   if (hasGlobal && hasLocal) {
