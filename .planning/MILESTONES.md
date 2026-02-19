@@ -18,3 +18,22 @@
 **Stats:** 148 tests, 8 phases, ~20 plans completed
 
 **Last phase:** 8 (Cold Start Mitigation)
+
+## v1.1 — Plugin Distribution & UX
+
+**Completed:** 2026-02-19
+**Phases:** 9–13 (5 phases, 11 plans)
+**Summary:** Transformed bayesian-it from a developer engine into a polished, installable Claude Code plugin with slash commands, auto-behaviors, build pipeline, npm installer, and distribution packaging.
+
+**Key accomplishments:**
+- Five slash commands (/bayesian:status, query, analyze, explain, review) backed by 2 new MCP tools (update_pattern, get_status)
+- Session-start hook with confidence-to-authority framing auto-injects high-confidence patterns into every session
+- esbuild CJS bundles replacing tsx runtime (10x startup improvement: 400ms to 40ms)
+- npx installer with --global/--local/--uninstall modes, read-merge-write settings handling
+- Published as claude-bayesian-playbook with plugin manifest, MIT license, and npm consumer-facing README
+
+**Stats:** 17 requirements satisfied, 52 commits, 2-day execution
+**Git range:** feat(09-01) → docs(v1.1)
+
+---
+
