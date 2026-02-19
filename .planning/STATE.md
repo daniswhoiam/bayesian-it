@@ -5,23 +5,23 @@
 See: .planning/PROJECT.md (updated 2026-02-18)
 
 **Core value:** Learn what actually works in YOUR codebase from YOUR coding sessions — evidence-based patterns with explicit confidence levels.
-**Current focus:** Phase 11 — Build Pipeline (v1.1 Plugin Distribution & UX)
+**Current focus:** Phase 12 — Installer & Config (v1.1 Plugin Distribution & UX)
 
 ## Current Position
 
-Phase: 11 of 13 (Build Pipeline)
-Plan: 1 of 2
-Status: Plan 01 complete (esbuild build script, npm pack whitelist)
-Last activity: 2026-02-19 -- Plan 01 complete (CJS bundling, files whitelist)
+Phase: 12 of 13 (Installer & Config)
+Plan: 0 of ? (phase not yet planned)
+Status: Phase 11 complete (CJS bundling + wiring)
+Last activity: 2026-02-19 -- Phase 11 complete (all hooks and MCP server wired to CJS bundles)
 
-Progress: [##########################....] 82% (v1.0 complete, v1.1 phase 11 plan 01 done)
+Progress: [############################..] 88% (v1.0 complete, v1.1 phase 11 done)
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 26 (v1.0: 20, v1.1: 6)
+- Total plans completed: 27 (v1.0: 20, v1.1: 7)
 - Average duration: 3min
-- Total execution time: ~1 hour 5min
+- Total execution time: ~1 hour 7min
 
 **By Phase:**
 
@@ -31,7 +31,7 @@ Progress: [##########################....] 82% (v1.0 complete, v1.1 phase 11 pla
 | 2-8 - (v1.0 remaining) | 19 | ~57min | ~3min |
 | 9 - Slash Commands | 3 | 8min | 3min |
 | 10 - Auto-Behavior Fragment | 2 | 5min | 2.5min |
-| 11 - Build Pipeline | 1 | 3min | 3min |
+| 11 - Build Pipeline | 2 | 5min | 2.5min |
 
 **Recent Trend:**
 - v1.0 velocity: ~3min per plan
@@ -80,5 +80,5 @@ None yet.
 ## Session Continuity
 
 Last session: 2026-02-19
-Stopped at: Completed 11-01-PLAN.md
-Resume file: .planning/phases/11-build-pipeline/11-01-SUMMARY.md
+Stopped at: Completed 11-02-PLAN.md (Phase 11 complete)
+Resume file: .planning/phases/11-build-pipeline/11-02-SUMMARY.md
