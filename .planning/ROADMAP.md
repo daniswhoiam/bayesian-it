@@ -258,7 +258,11 @@ Plans:
   1. `.claude-plugin/plugin.json` manifest exists with correct metadata, enabling future marketplace distribution
   2. README includes installation instructions (`npx bayesian-it --global`), feature overview (what it learns, how), and usage guide (all 5 commands documented)
   3. First-time install displays an onboarding message explaining what bayesian-it does and suggesting next steps (try `/bayesian:status`, start coding to capture episodes)
-**Plans**: TBD
+**Plans**: 2 plans
+
+Plans:
+- [ ] 13-01-PLAN.md — Package metadata, plugin manifest, LICENSE, installer onboarding message
+- [ ] 13-02-PLAN.md — README rewrite for npm consumers, npm pack verification
 
 ## Progress
 
