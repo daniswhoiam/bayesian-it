@@ -1,0 +1,5 @@
+{
+  "name": "claude-bayesian-playbook",
+  "version": "0.1.0",
+  "description": "Bayesian learning engine that extracts patterns from your coding sessions and makes Claude Code progressively smarter in your codebase"
+}

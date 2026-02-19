@@ -1,6 +1,7 @@
 {
-  "name": "bayesian-it",
+  "name": "claude-bayesian-playbook",
   "version": "0.1.0",
+  "license": "MIT",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -12,7 +13,7 @@
     "typecheck": "tsc --noEmit"
   },
   "bin": {
-    "bayesian-it": "bin/install.cjs"
+    "claude-bayesian-playbook": "bin/install.cjs"
   },
   "files": [
     "bin/",
