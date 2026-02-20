@@ -2,9 +2,8 @@
  * MCP tool for fetching unprocessed episodes ready for analysis.
  *
  * Returns formatted episode data, system prompt, output schema, and a
- * run tracking ID. Designed as step 1 of the new data-plane analysis
- * workflow where Claude Code performs the analysis instead of requiring
- * ANTHROPIC_API_KEY.
+ * run tracking ID. Step 1 of the data-plane analysis workflow where
+ * Claude Code performs the reasoning.
  */
 
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
