@@ -27,7 +27,7 @@ Every coding session is a data point. bayesian-it silently captures episodes fro
          |
          v
   +--------------+     on-demand via /bayesian:analyze
-  |   Scribe     |<---- LLM-powered analysis with
+  |   Scribe     |<---- Claude-powered analysis with
   |   Analysis   |      counterfactual reasoning
   +------+-------+
          |
@@ -63,7 +63,6 @@ Every coding session is a data point. bayesian-it silently captures episodes fro
 
 - **Node.js** >= 18
 - **Claude Code** CLI
-- **ANTHROPIC_API_KEY** environment variable (for the Scribe's LLM analysis calls)
 
 ### Global install (recommended)
 
