@@ -57,6 +57,14 @@ Plans:
   - [x] 15-01-PLAN.md — Rewrite analyze.md for data-plane workflow (get_unanalyzed_episodes -> Claude reasons -> write_patterns)
 - [ ] Phase 16: SDK Removal & Cleanup — Remove legacy code, `@anthropic-ai/sdk` dependency, rebuild, update docs
 
+**Requirements:** [ZC-05]
+
+**Plans:** 2 plans
+
+Plans:
+- [ ] 16-01-PLAN.md — Remove legacy analyze_episodes tool, SDK dependency, and ANTHROPIC_API_KEY references
+- [ ] 16-02-PLAN.md — Rebuild CJS bundles, update README for zero-config, final verification
+
 #### Phase 14: MCP Data Tools
 
 **Goal:** Add the data-plane MCP tools that the rewritten slash command will use.
