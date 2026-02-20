@@ -2,7 +2,7 @@
 /**
  * MCP server entry point for bayesian-playbook.
  *
- * Exposes query_playbook, analyze_episodes, update_pattern, get_status,
+ * Exposes query_playbook, update_pattern, get_status,
  * get_unanalyzed_episodes, and write_patterns tools via stdio transport.
  * Opens the database in read-write mode; handles missing DB gracefully.
  */
@@ -13,7 +13,6 @@ import type Database from 'better-sqlite3';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { registerQueryPlaybookTool } from './tools/query-playbook.js';
-import { registerAnalyzeEpisodesTool } from './tools/analyze-episodes.js';
 import { registerUpdatePatternTool } from './tools/update-pattern.js';
 import { registerGetStatusTool } from './tools/get-status.js';
 import { registerGetUnanalyzedEpisodesTool } from './tools/get-unanalyzed-episodes.js';
@@ -57,7 +56,6 @@ if (existsSync(dbPath)) {
 }
 
 registerQueryPlaybookTool(server, playbookStore);
-registerAnalyzeEpisodesTool(server, episodeStore, playbookStore, db);
 registerUpdatePatternTool(server, playbookStore);
 registerGetStatusTool(server, playbookStore, episodeStore, db);
 registerGetUnanalyzedEpisodesTool(server, episodeStore, playbookStore, db);

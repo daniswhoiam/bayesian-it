@@ -1,9 +1,8 @@
 /**
  * Shared Zod and JSON Schema definitions for Scribe structured output.
  *
- * Extracted from scribe/index.ts so that both the original Anthropic-powered
- * analyzeEpisodes pipeline and the new MCP data-plane tools can reference
- * the same schema without duplication.
+ * Provides the canonical schema used by the MCP data-plane tools
+ * (get_unanalyzed_episodes and write_patterns) without duplication.
  */
 
 import { z } from 'zod';
