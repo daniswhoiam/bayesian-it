@@ -79,7 +79,7 @@ Plans:
 
 **Requirements:** [ZC-01, ZC-03, ZC-04, ZC-06]
 
-**Plans:** 1 plan
+**Plans:** 1/1 plans complete
 
 **Delivers:**
 - Rewritten `analyze.md` with `allowed-tools` for new MCP tools
@@ -144,7 +144,7 @@ The pitfalls research recommends keeping the Anthropic API call as a fallback (P
 | 12. npm Installer | v1.1 | 2/2 | Complete | 2026-02-19 |
 | 13. Package & Distribution | v1.1 | 2/2 | Complete | 2026-02-19 |
 | 14. MCP Data Tools | 2/2 | Complete    | 2026-02-19 | — |
-| 15. Analyze Command Migration | v1.2 | 1/1 | Complete | 2026-02-20 |
+| 15. Analyze Command Migration | v1.2 | Complete    | 2026-02-20 | 2026-02-20 |
 | 16. SDK Removal & Cleanup | v1.2 | — | Blocked by 15 | — |
 
 ---
