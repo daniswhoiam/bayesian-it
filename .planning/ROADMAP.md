@@ -53,8 +53,8 @@ See: `.planning/milestones/v1.1-ROADMAP.md`
 Plans:
 - [ ] 14-01-PLAN.md — Schema extraction + get_unanalyzed_episodes tool with concurrency guard
 - [ ] 14-02-PLAN.md — write_patterns tool with dedup, confidence, and scribe_run lifecycle
-- [ ] Phase 15: Analyze Command Migration (1 plan) — Rewrite `/bayesian:analyze` to use Claude Code reasoning
-  - [ ] 15-01-PLAN.md — Rewrite analyze.md for data-plane workflow (get_unanalyzed_episodes -> Claude reasons -> write_patterns)
+- [x] Phase 15: Analyze Command Migration (1/1 plans) — Rewrite `/bayesian:analyze` to use Claude Code reasoning (completed 2026-02-20)
+  - [x] 15-01-PLAN.md — Rewrite analyze.md for data-plane workflow (get_unanalyzed_episodes -> Claude reasons -> write_patterns)
 - [ ] Phase 16: SDK Removal & Cleanup — Remove legacy code, `@anthropic-ai/sdk` dependency, rebuild, update docs
 
 #### Phase 14: MCP Data Tools
@@ -144,7 +144,7 @@ The pitfalls research recommends keeping the Anthropic API call as a fallback (P
 | 12. npm Installer | v1.1 | 2/2 | Complete | 2026-02-19 |
 | 13. Package & Distribution | v1.1 | 2/2 | Complete | 2026-02-19 |
 | 14. MCP Data Tools | 2/2 | Complete    | 2026-02-19 | — |
-| 15. Analyze Command Migration | v1.2 | 1 plan | Ready | — |
+| 15. Analyze Command Migration | v1.2 | 1/1 | Complete | 2026-02-20 |
 | 16. SDK Removal & Cleanup | v1.2 | — | Blocked by 15 | — |
 
 ---
