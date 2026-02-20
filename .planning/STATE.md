@@ -9,19 +9,19 @@ See: .planning/PROJECT.md (updated 2026-02-19)
 
 ## Current Position
 
-Phase: 15 of 16 — Analyze Command Migration (complete)
-Plan: 1 of 1 complete
-Status: Phase complete
-Last activity: 2026-02-20 — Completed 15-01 (analyze command migration)
+Phase: 16 of 16 — SDK Removal & Cleanup
+Plan: 1 of 2 complete
+Status: In progress
+Last activity: 2026-02-20 — Completed 16-01 (SDK removal)
 
-Progress: [████████████████████████░░░░░░░░] 75%
+Progress: [██████████████████████████░░░░░░] 81%
 
 ## Performance Metrics
 
 **Velocity:**
-- Total plans completed: 34 (v1.0: 20, v1.1: 11, v1.2: 3)
+- Total plans completed: 35 (v1.0: 20, v1.1: 11, v1.2: 4)
 - Average duration: 3min
-- Total execution time: ~1 hour 23min
+- Total execution time: ~1 hour 25min
 
 **By Milestone:**
 
@@ -29,7 +29,7 @@ Progress: [███████████████████████
 |-----------|--------|-------|----------|
 | v1.0 Core Learning Loop | 9 | 20 | ~60min |
 | v1.1 Plugin Distribution & UX | 5 | 11 | ~28min |
-| v1.2 Zero-Config Analysis | 2 (complete) | 3 | ~6min |
+| v1.2 Zero-Config Analysis | 2 | 4 | ~8min |
 
 ## Accumulated Context
 
@@ -42,6 +42,8 @@ Progress: [███████████████████████
 
 - **15-01**: disable-model-invocation set to false so Claude IS the reasoning engine
 - **15-01**: System prompt referenced from MCP tool response data, not hardcoded in markdown
+
+- **16-01**: Updated schema.ts JSDoc to remove legacy pipeline reference (auto-fix for clean verification)
 
 Decisions are logged in PROJECT.md Key Decisions table.
 
@@ -57,5 +59,5 @@ None.
 ## Session Continuity
 
 Last session: 2026-02-20
-Stopped at: Completed 15-01-PLAN.md (analyze command migration)
-Next: Execute phase 16 (SDK removal & cleanup)
+Stopped at: Completed 16-01-PLAN.md (SDK removal)
+Next: Execute 16-02-PLAN.md (final cleanup and verification)

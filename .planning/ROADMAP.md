@@ -153,7 +153,7 @@ The pitfalls research recommends keeping the Anthropic API call as a fallback (P
 | 13. Package & Distribution | v1.1 | 2/2 | Complete | 2026-02-19 |
 | 14. MCP Data Tools | 2/2 | Complete    | 2026-02-19 | — |
 | 15. Analyze Command Migration | v1.2 | Complete    | 2026-02-20 | 2026-02-20 |
-| 16. SDK Removal & Cleanup | v1.2 | — | Blocked by 15 | — |
+| 16. SDK Removal & Cleanup | 1/2 | In Progress|  | — |
 
 ---
 *Roadmap created: 2026-02-13*
