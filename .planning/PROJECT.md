@@ -2,7 +2,7 @@
 
 ## What This Is
 
-A Claude Code plugin that learns from past coding sessions to build and maintain a natural-language strategy playbook. The system captures episodes (structured task runs), analyzes patterns correlated with success/failure, and feeds those patterns back into future agent behavior — creating a Bayesian-inspired learning loop where the playbook represents the "posterior" of what works in a given codebase. Installable via `npx claude-bayesian-playbook` with five slash commands, automatic session-start pattern injection, and a polished npm distribution.
+A Claude Code plugin that learns from past coding sessions to build and maintain a natural-language strategy playbook. The system captures episodes (structured task runs), analyzes patterns correlated with success/failure, and feeds those patterns back into future agent behavior — creating a Bayesian-inspired learning loop where the playbook represents the "posterior" of what works in a given codebase. Installable via `npx claude-bayesian-playbook` with five slash commands, automatic session-start pattern injection, zero-config operation (no API keys required), and a polished npm distribution.
 
 ## Core Value
 
@@ -29,19 +29,17 @@ The system learns what actually works in YOUR codebase from YOUR coding sessions
 - ✓ CLAUDE.md integration for auto-behaviors — v1.1
 - ✓ Documentation (README, usage guide, onboarding) — v1.1
 - ✓ Graceful degradation when hooks fail — v1.1
-
-## Current Milestone: v1.2 Zero-Config Analysis
-
-**Goal:** Eliminate the ANTHROPIC_API_KEY dependency by routing Scribe analysis through Claude Code's own LLM, making the plugin truly zero-config.
-
-**Target changes:**
-- Restructure `/bayesian:analyze` to use Claude Code as the reasoning engine
-- Add MCP tools for episode data access and pattern writing
-- Remove direct Anthropic SDK dependency from the analysis path
+- ✓ `/bayesian:analyze` works without `ANTHROPIC_API_KEY` — v1.2
+- ✓ MCP data-plane tools (`get_unanalyzed_episodes`, `write_patterns`) — v1.2
+- ✓ Analysis quality at parity (counterfactual reasoning, causation labels preserved) — v1.2
+- ✓ Scribe run tracking preserved for `/bayesian:status` — v1.2
+- ✓ `@anthropic-ai/sdk` dependency removed from package.json — v1.2
+- ✓ Existing slash commands unaffected — v1.2
+- ✓ Concurrency guard prevents overlapping analysis runs — v1.2
 
 ### Active
 
-(Defining requirements)
+(No active requirements — planning next milestone)
 
 ### Out of Scope
 
@@ -63,7 +61,7 @@ The system learns what actually works in YOUR codebase from YOUR coding sessions
 
 **Episode structure:** Requires structured tasks (phases, features, tickets) rather than raw sessions. Integrates with workflow systems like GSD via adapters.
 
-**Current state:** v1.1 shipped (2026-02-19). Full learning loop plus polished plugin distribution. 13 phases across 2 milestones, ~6,000 LOC TypeScript, 148+ tests. Published as `claude-bayesian-playbook` on npm.
+**Current state:** v1.2 shipped (2026-02-23). Full learning loop, polished plugin distribution, and zero-config operation. 16 phases across 3 milestones, ~6,500 LOC TypeScript, 188 tests. Published as `claude-bayesian-playbook` on npm. No API keys required.
 
 **Known issues:**
 - better-sqlite3 native addon may fail on Node 24+ or machines without build tools
@@ -95,6 +93,11 @@ The system learns what actually works in YOUR codebase from YOUR coding sessions
 | Installer uses .cjs extension | Project type:module needs CJS for zero-dependency npx starts | ✓ Good |
 | Filter-not-overwrite for hook removal | Preserves other plugins' entries through uninstall | ✓ Good |
 | Strip-shebang esbuild plugin | Source shebangs leak into CJS bundles; plugin strips them | ✓ Good |
+| Data-plane / reasoning-plane split | MCP tools handle data, Claude Code reasons — eliminates SDK dependency | ✓ Good |
+| System prompt as MCP response data | Single source of truth in prompt-builder.ts, not duplicated in markdown | ✓ Good |
+| Clean break (no API fallback) | Pitfalls recommended fallback, but Zod validation + sequential removal mitigates risk | ✓ Good |
+| Schema extraction to shared module | Enables both legacy and new pipeline to share definitions during migration | ✓ Good |
+| Concurrency guard via scribe_runs | Reuses existing table, no new locking mechanisms needed | ✓ Good |
 
 ---
-*Last updated: 2026-02-19 after v1.2 milestone start*
+*Last updated: 2026-02-23 after v1.2 milestone completion*

@@ -37,3 +37,22 @@
 
 ---
 
+
+## v1.2 — Zero-Config Analysis
+
+**Completed:** 2026-02-23
+**Phases:** 14–16 (3 phases, 5 plans, 9 tasks)
+**Summary:** Eliminated ANTHROPIC_API_KEY dependency by splitting the monolithic analyze_episodes pipeline into a data-plane (MCP tools) and reasoning-plane (Claude Code), achieving true zero-config operation.
+
+**Key accomplishments:**
+- MCP data-plane tools (`get_unanalyzed_episodes` + `write_patterns`) enabling Claude Code as reasoning engine
+- `/bayesian:analyze` migrated to data-plane workflow — no external API key required
+- `@anthropic-ai/sdk` dependency removed — bundle dropped from ~6100KB to ~870KB (86% reduction)
+- True zero-config operation: only Node.js >= 18 and Claude Code CLI required
+- All analysis quality preserved (counterfactual reasoning, causation labels, confidence levels)
+
+**Stats:** 7 requirements satisfied, 188 tests passing, ~9min execution time
+**Git range:** refactor(14-01) → feat(16-02)
+
+---
+
